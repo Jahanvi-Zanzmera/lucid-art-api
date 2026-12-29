@@ -10,7 +10,7 @@ Scope: the whole repository (Express API and the watermark Lambda functions in `
 | --- | --- | --- |
 | Type check, API | Passed | Passed, now including tests |
 | Tests, API | None existed | 43 passed |
-| Lint, API | Not set up. First run: 639 errors | 0 errors, 371 warnings, nearly all existing `any` types |
+| Lint, API | Not set up. First run: 649 errors | 0 errors, 371 warnings, nearly all existing `any` types |
 | Vulnerable packages, API | 64 (5 critical, 44 high) | 12 (2 critical, 10 moderate) |
 | `npm ci`, Lambdas | Failed, lockfile out of date | Works |
 | Tests, Lambdas | Failed to start | 5 passed |
@@ -41,7 +41,7 @@ The API tests run against a real MongoDB replica set and over HTTP. The compiled
 7. Drafts, unpublished work and artist emails were visible to everyone.
 8. User text went into HTML emails without escaping.
 9. CORS accepted any `vercel.app` site, and there were no security headers or rate limits.
-10. **The database connection asked for `snappy` compression, which is not installed.** Every query fails against a server that supports it.
+10. **The database connection asked for `snappy` compression, which is not installed.** In my test, every query failed against a server that supports it.
 11. A buyer's purchase notification linked the original of the first file, even if they had bought another one.
 12. 64 vulnerable packages, reduced to the 12 listed below.
 
@@ -62,7 +62,7 @@ The API tests run against a real MongoDB replica set and over HTTP. The compiled
 
 - 324 debug logs, dead modules, unused exports and unused packages were removed.
 - A 5,142-line controller was split into services. Checkout, fulfilment, cart, search, ranking, statistics and licensing rules moved out of controllers.
-- 13 documented endpoints did not exist. A test now compares the API docs with the routes.
+- 18 documented endpoints did not exist. A test now compares the API docs with the routes.
 - The script that overwrites the licenses of every artwork now only previews, unless run with `--apply`.
 
 ## Open: needs a decision or infrastructure access

@@ -6,10 +6,8 @@ const SIMILAR_LIMIT = 8;
 const SAME_ARTIST_LIMIT = 4;
 const MATCHED_FIELDS = ['categories', 'tags', 'style', 'mood'] as const;
 
-type MatchedAttributes = Partial<Pick<IArtwork, (typeof MATCHED_FIELDS)[number]>>;
-
 /** Published artworks that share a category, tag, style or mood, most viewed first. */
-export async function findSimilarArtworks(artworkId: string, attributes: MatchedAttributes, artistFields: string) {
+export async function findSimilarArtworks(artworkId: string, attributes: Partial<IArtwork>, artistFields: string) {
     const conditions: FilterQuery<IArtwork>[] = MATCHED_FIELDS
         .filter(field => attributes[field]?.length)
         .map(field => ({ [field]: { $in: attributes[field] } }));

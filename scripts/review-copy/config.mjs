@@ -9,7 +9,6 @@ export const withheld = [
     'src/service/artist/',
     'src/service/artwork/artworkSearch.service.ts',
     'src/service/artwork/relatedArtworks.service.ts',
-    'src/service/artwork/viewCounter.service.ts',
     'src/service/aws/rekognitionService.ts',
     'src/service/cart/',
     'src/service/license/',
