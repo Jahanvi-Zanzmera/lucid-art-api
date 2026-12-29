@@ -42,7 +42,6 @@ class LuciMessageService {
             });
 
             await message.save();
-            console.log(`[LuciMessageService] Saved ${data.role} message for user ${data.userId}`);
             return message.toJSON() as ILuciMessage;
         } catch (error) {
             console.error('[LuciMessageService] Error saving message:', error);
@@ -117,7 +116,6 @@ class LuciMessageService {
 
             // Create new thread
             const newThreadId = `thread_${userId}_${randomUUID()}`;
-            console.log(`[LuciMessageService] Created new thread: ${newThreadId}`);
             return newThreadId;
         } catch (error) {
             console.error('[LuciMessageService] Error getting/creating thread:', error);
@@ -202,7 +200,6 @@ class LuciMessageService {
                 }
             );
 
-            console.log(`[LuciMessageService] Archived ${result.modifiedCount} messages for user ${userId}`);
             return result.modifiedCount;
         } catch (error) {
             console.error('[LuciMessageService] Error archiving messages:', error);
@@ -253,7 +250,6 @@ class LuciMessageService {
     async deleteUserMessages(userId: string): Promise<number> {
         try {
             const result = await LuciMessageModel.deleteMany({ userId });
-            console.log(`[LuciMessageService] Deleted ${result.deletedCount} messages for user ${userId}`);
             return result.deletedCount;
         } catch (error) {
             console.error('[LuciMessageService] Error deleting messages:', error);

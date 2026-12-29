@@ -108,20 +108,24 @@ export const authorizeSelfOrAdmin = (req: Request, res: Response, next: NextFunc
 };
 
 /**
- * Guards endpoints that take `userId` in the body and also serve guests. Guests may use any
- * non-account identifier, but acting as a real account requires that account's token.
+ * Guards routes that also serve guests. An account id is only accepted from that account or an admin;
+ * anything else is a guest id that the client generated for itself.
  */
-export const authorizeBodyUserId = (req: Request, res: Response, next: NextFunction) => {
-    const userId = req.body?.userId;
-    if (userId !== undefined && typeof userId !== 'string') {
-        return res.status(400).json({ success: false, message: 'userId must be a string', data: [] });
-    }
-    if (userId && mongoose.isObjectIdOrHexString(userId) && !isSelfOrAdmin(req, userId)) {
-        return res.status(req.authUser ? 403 : 401).json({
-            success: false,
-            message: 'Sign in to use this account',
-            data: [],
-        });
-    }
-    next();
-};
+const authorizeAccountId = (readUserId: (req: Request) => unknown) =>
+    (req: Request, res: Response, next: NextFunction) => {
+        const userId = readUserId(req);
+        if (userId !== undefined && typeof userId !== 'string') {
+            return res.status(400).json({ success: false, message: 'userId must be a string', data: [] });
+        }
+        if (userId && mongoose.isObjectIdOrHexString(userId) && !isSelfOrAdmin(req, userId)) {
+            return res.status(req.authUser ? 403 : 401).json({
+                success: false,
+                message: 'Sign in to use this account',
+                data: [],
+            });
+        }
+        next();
+    };
+
+export const authorizeBodyUserId = authorizeAccountId(req => req.body?.userId);
+export const authorizeParamUserId = authorizeAccountId(req => req.params.userId);

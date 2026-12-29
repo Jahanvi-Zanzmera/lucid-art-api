@@ -14,7 +14,6 @@ const embeddings = new OpenAIEmbeddings({
   dimensions: 1536, // Must match Qdrant collection vector size
 });
 
-
 // Smaller, smarter chunking for better context
 const textSplitter = new RecursiveCharacterTextSplitter({
   chunkSize: 800, // Smaller chunks = better precision
@@ -48,18 +47,6 @@ export const AdvancedEmbeddingEngine = {
         break;
       case 'licenses':
         processedText += this.preprocessLicense(data);
-        break;
-      case 'carts':
-        processedText += this.preprocessCart(data);
-        break;
-      case 'payments':
-        processedText += this.preprocessPayment(data);
-        break;
-      case 'notifications':
-        processedText += this.preprocessNotification(data);
-        break;
-      case 'categoryOptions':
-        processedText += this.preprocessCategoryOption(data);
         break;
       default:
         processedText += this.preprocessGeneric(data);
@@ -235,71 +222,6 @@ export const AdvancedEmbeddingEngine = {
   },
 
   /**
-   * Cart preprocessing
-   */
-  preprocessCart(cart: any): string {
-    let text = '';
-
-    text += `SHOPPING_CART\n`;
-    text += `ITEMS_COUNT: ${cart.items?.length || 0}\n`;
-    text += `TOTAL: $${cart.total} ${cart.currency}\n`;
-
-    if (cart.items?.length) {
-      text += `ITEMS:\n`;
-      cart.items.forEach((item: any, i: number) => {
-        text += `${i + 1}. ${item.artworkTitle} - ${item.licenseName} ($${item.unitPrice})\n`;
-      });
-    }
-
-    return text;
-  },
-
-  /**
-   * Payment preprocessing
-   */
-  preprocessPayment(payment: any): string {
-    let text = '';
-
-    text += `PAYMENT_RECORD\n`;
-    text += `TYPE: ${payment.type}\n`;
-    text += `AMOUNT: $${payment.amount} ${payment.currency}\n`;
-    text += `STATUS: ${payment.status}\n`;
-    text += `PROVIDER: ${payment.provider}\n`;
-
-    return text;
-  },
-
-  /**
-   * Notification preprocessing
-   */
-  preprocessNotification(notification: any): string {
-    let text = '';
-
-    text += `NOTIFICATION\n`;
-    text += `TYPE: ${notification.type}\n`;
-    text += `MESSAGE: ${notification.message}\n`;
-    text += `READ: ${notification.read ? 'Yes' : 'No'}\n`;
-
-    return text;
-  },
-
-  /**
-   * Category option preprocessing - for image category detection
-   */
-  preprocessCategoryOption(category: any): string {
-    let text = '';
-
-    text += `CATEGORY_OPTION\n`;
-    text += `CATEGORY_ID: ${category.id}\n`;
-    text += `LABEL: ${category.label}\n`;
-    text += `CATEGORY_NAME: ${category.label}\n`;
-    text += `\nCATEGORY_DESCRIPTION: This category represents ${category.label.toLowerCase()} related images, artworks, and content. Images in the ${category.label} category typically include ${category.label.toLowerCase()} themes, styles, and subjects.\n`;
-    text += `\nSEARCH_KEYWORDS: ${category.label}, ${category.id}, ${category.label.toLowerCase()} art, ${category.label.toLowerCase()} images\n`;
-
-    return text;
-  },
-
-  /**
    * Generic preprocessing fallback
    */
   preprocessGeneric(data: any): string {
@@ -366,33 +288,6 @@ export const AdvancedEmbeddingEngine = {
       console.error('[Document Processing Error]', error);
       throw error;
     }
-  },
-
-  /**
-   * Batch process multiple documents (for performance)
-   */
-  async batchProcessDocuments(
-    documents: any[],
-    collectionName: string,
-    batchSize: number = 10
-  ): Promise<ProcessedDocument[]> {
-    const allProcessed: ProcessedDocument[] = [];
-
-    // Process in batches for better performance
-    for (let i = 0; i < documents.length; i += batchSize) {
-      const batch = documents.slice(i, i + batchSize);
-
-      const batchPromises = batch.map(doc =>
-        this.processDocument(doc, collectionName)
-      );
-
-      const batchResults = await Promise.all(batchPromises);
-      allProcessed.push(...batchResults.flat());
-
-      console.log(`[Batch Processing] Processed ${i + batch.length}/${documents.length} documents`);
-    }
-
-    return allProcessed;
   }
 };
 

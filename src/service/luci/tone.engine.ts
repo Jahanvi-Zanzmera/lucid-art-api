@@ -1,6 +1,4 @@
-import OpenAI from 'openai';
-
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+import { openai } from './openai.client';
 
 // ============================================================================
 // TONE & PERSONALITY ENGINE - Emotion Detection + Style Adaptation
@@ -16,7 +14,6 @@ interface ToneConfig {
   warmth: number; // 0-10
   formality: number; // 0-10
 }
-
 
 interface EmotionDetectionResult {
   detectedEmotion: 'positive' | 'negative' | 'neutral' | 'curious' | 'frustrated';

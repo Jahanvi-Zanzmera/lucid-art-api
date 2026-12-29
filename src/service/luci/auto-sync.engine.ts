@@ -2,6 +2,14 @@ import mongoose from 'mongoose';
 import { QdrantClient } from '@qdrant/js-client-rest';
 import AdvancedEmbeddingEngine from './advanced-embedding.engine';
 import { randomUUID } from 'crypto';
+import {
+  CATEGORY_OPTIONS,
+  CATEGORY_VECTOR_COLLECTION,
+  INDEXED_COLLECTIONS,
+  PUBLIC_VECTOR_MARKER,
+  getVectorTargets,
+  toPublicDocument,
+} from './knowledgeBase';
 
 // ============================================================================
 // REAL-TIME AUTO-SYNC ENGINE - MongoDB Change Streams → Qdrant
@@ -16,46 +24,6 @@ const qdrantClient = new QdrantClient({
   url: QDRANT_URL,
   apiKey: QDRANT_API_KEY,
 });
-
-const ARTIST_COLLECTION = 'lucid_artist_data';
-const BUYER_COLLECTION = 'lucid_buyer_data';
-const CATEGORY_COLLECTION = 'lucid_category_options';
-
-// Collections to monitor for changes
-const MONITORED_COLLECTIONS = [
-  'artworks',
-  'users',
-  'projects',
-  'licenses',
-  'carts',
-  'payments',
-  'notifications',
-  'lightboxes',
-  'licenseassignments',
-  'licensecustomizationrequests',
-  'categoryOptions' // Added for image category detection
-];
-
-// Role-based collection mapping
-const ARTIST_COLLECTIONS = [
-  'artworks',
-  'projects',
-  'licenses',
-  'licenseassignments',
-  'licensecustomizationrequests',
-  'payouts'
-];
-
-const BUYER_COLLECTIONS = [
-  'carts',
-  'lightboxes',
-  'payments'
-];
-
-const COMMON_COLLECTIONS = [
-  'users',
-  'notifications'
-];
 
 interface SyncStats {
   totalSynced: number;
@@ -77,13 +45,11 @@ export const AutoSyncEngine = {
    * Start monitoring all collections for changes
    */
   startMonitoring() {
-    // console.log('[Auto-Sync] Starting real-time MongoDB → Qdrant sync...');
 
-    MONITORED_COLLECTIONS.forEach(collectionName => {
+    INDEXED_COLLECTIONS.forEach(collectionName => {
       this.monitorCollection(collectionName);
     });
 
-    // console.log(`[Auto-Sync] Monitoring ${MONITORED_COLLECTIONS.length} collections`);
   },
 
   /**
@@ -93,7 +59,7 @@ export const AutoSyncEngine = {
     try {
       const db = mongoose.connection.db;
       if (!db) {
-        // console.error('[Auto-Sync] Database not connected');
+        console.error('[Auto-Sync] Database not connected');
         return;
       }
 
@@ -115,20 +81,19 @@ export const AutoSyncEngine = {
         try {
           await this.handleChange(collectionName, change);
         } catch (error) {
-          // console.error(`[Auto-Sync] Error handling change in ${collectionName}:`, error);
+          console.error(`[Auto-Sync] Error handling change in ${collectionName}:`, error);
           this.syncStats.errors++;
         }
       });
 
       changeStream.on('error', (error: any) => {
-        // console.error(`[Auto-Sync] Change stream error for ${collectionName}:`, error);
+        console.error(`[Auto-Sync] Change stream error for ${collectionName}:`, error);
       });
 
       this.changeStreams.set(collectionName, changeStream);
 
-      // console.log(`[Auto-Sync] Monitoring: ${collectionName}`);
     } catch (error) {
-      // console.error(`[Auto-Sync] Failed to monitor ${collectionName}:`, error);
+      console.error(`[Auto-Sync] Failed to monitor ${collectionName}:`, error);
     }
   },
 
@@ -139,14 +104,12 @@ export const AutoSyncEngine = {
     const { operationType, fullDocument } = change;
 
     if (!fullDocument) {
-      // console.warn(`[Auto-Sync] No full document for ${collectionName} change`);
+      console.warn(`[Auto-Sync] No full document for ${collectionName} change`);
       return;
     }
 
-    // console.log(`[Auto-Sync] ${operationType} detected in ${collectionName}`);
-
     // Determine target Qdrant collections
-    const targetCollections = this.getTargetCollections(collectionName);
+    const targetCollections = getVectorTargets(collectionName);
 
     // Process and sync to each target collection
     for (const targetCollection of targetCollections) {
@@ -161,9 +124,8 @@ export const AutoSyncEngine = {
         this.syncStats.collections[collectionName].synced++;
         this.syncStats.lastSync = new Date();
 
-        // console.log(`[Auto-Sync] ✅ Synced ${collectionName} → ${targetCollection}`);
       } catch (error) {
-        // console.error(`[Auto-Sync] ❌ Sync failed ${collectionName} → ${targetCollection}:`, error);
+        console.error(`[Auto-Sync] ❌ Sync failed ${collectionName} → ${targetCollection}:`, error);
         this.syncStats.errors++;
         if (!this.syncStats.collections[collectionName]) {
           this.syncStats.collections[collectionName] = { synced: 0, errors: 0 };
@@ -171,32 +133,6 @@ export const AutoSyncEngine = {
         this.syncStats.collections[collectionName].errors++;
       }
     }
-  },
-
-  /**
-   * Determine which Qdrant collections to sync to
-   */
-  getTargetCollections(collectionName: string): string[] {
-    const targets: string[] = [];
-
-    // Special handling for categoryOptions - sync to category collection
-    if (collectionName === 'categoryOptions') {
-      return [CATEGORY_COLLECTION];
-    }
-
-    if (ARTIST_COLLECTIONS.includes(collectionName)) {
-      targets.push(ARTIST_COLLECTION);
-    }
-
-    if (BUYER_COLLECTIONS.includes(collectionName)) {
-      targets.push(BUYER_COLLECTION);
-    }
-
-    if (COMMON_COLLECTIONS.includes(collectionName)) {
-      targets.push(ARTIST_COLLECTION, BUYER_COLLECTION);
-    }
-
-    return targets.length > 0 ? targets : [ARTIST_COLLECTION];
   },
 
   /**
@@ -211,19 +147,21 @@ export const AutoSyncEngine = {
       const mongoId = document._id.toString();
 
       // Special handling for categoryOptions - different data format
-      if (collectionName === 'categoryOptions') {
+      if (collectionName === CATEGORY_OPTIONS) {
         await this.syncCategoryOption(document, mongoId);
         return;
       }
 
-      // Process document with advanced embedding
+      // Always drop the old vectors, so a document that stops being public also leaves the index
+      await this.deleteOldVectors(mongoId, targetCollection);
+
+      const publicDocument = toPublicDocument(collectionName, document);
+      if (!publicDocument) return;
+
       const processedDocs = await AdvancedEmbeddingEngine.processDocument(
-        document,
+        publicDocument,
         collectionName
       );
-
-      // Delete old vectors for this document (if updating)
-      await this.deleteOldVectors(mongoId, targetCollection);
 
       // Upsert new vectors
       const points = processedDocs.map(doc => ({
@@ -234,6 +172,7 @@ export const AutoSyncEngine = {
           collection: collectionName,
           mongoId,
           ...doc.metadata,
+          ...PUBLIC_VECTOR_MARKER,
           syncedAt: new Date().toISOString(),
           version: 2 // Tracking version for migrations
         }
@@ -244,9 +183,8 @@ export const AutoSyncEngine = {
         points
       });
 
-      // console.log(`[Auto-Sync] Inserted ${points.length} vectors for ${mongoId}`);
     } catch (error) {
-      // console.error('[Auto-Sync] Sync document error:', error);
+      console.error('[Auto-Sync] Sync document error:', error);
       throw error;
     }
   },
@@ -264,10 +202,10 @@ export const AutoSyncEngine = {
       const embedding = await AdvancedEmbeddingEngine.generateEmbedding(categoryText);
 
       // Delete old vector
-      await this.deleteOldVectors(mongoId, CATEGORY_COLLECTION);
+      await this.deleteOldVectors(mongoId, CATEGORY_VECTOR_COLLECTION);
 
       // Store in Qdrant
-      await qdrantClient.upsert(CATEGORY_COLLECTION, {
+      await qdrantClient.upsert(CATEGORY_VECTOR_COLLECTION, {
         wait: true,
         points: [{
           id: randomUUID(),
@@ -283,9 +221,8 @@ export const AutoSyncEngine = {
         }],
       });
 
-      // console.log(`[Auto-Sync] ✅ Synced category: ${category.label}`);
     } catch (error) {
-      // console.error('[Auto-Sync] Category sync error:', error);
+      console.error('[Auto-Sync] Category sync error:', error);
       throw error;
     }
   },
@@ -307,8 +244,7 @@ export const AutoSyncEngine = {
         }
       });
     } catch (error) {
-      // console.error('[Auto-Sync] Delete old vectors error:', error);
-      // Continue even if delete fails
+      console.error(`[Auto-Sync] Could not delete old vectors for ${mongoId}:`, error);
     }
   },
 
@@ -316,111 +252,17 @@ export const AutoSyncEngine = {
    * Stop monitoring all collections
    */
   stopMonitoring() {
-    // console.log('[Auto-Sync] Stopping monitoring...');
 
     this.changeStreams.forEach((stream, collectionName) => {
       try {
         stream.close();
-        // console.log(`[Auto-Sync] Stopped: ${collectionName}`);
       } catch (error) {
-        // console.error(`[Auto-Sync] Error stopping ${collectionName}:`, error);
+        console.error(`[Auto-Sync] Error stopping ${collectionName}:`, error);
       }
     });
 
     this.changeStreams.clear();
-    // console.log('[Auto-Sync] All monitors stopped');
   },
-
-  /**
-   * Get sync statistics
-   */
-  getSyncStats() {
-    return {
-      ...this.syncStats,
-      activeMonitors: this.changeStreams.size,
-      uptime: Date.now() - this.syncStats.lastSync.getTime()
-    };
-  },
-
-  /**
-   * Manual full sync (for initial setup or recovery)
-   */
-  async fullSync(collectionName?: string) {
-    // console.log('[Auto-Sync] Starting full sync...');
-
-    const collectionsToSync = collectionName
-      ? [collectionName]
-      : MONITORED_COLLECTIONS;
-
-    let totalSynced = 0;
-    let totalErrors = 0;
-
-    for (const colName of collectionsToSync) {
-      try {
-        // console.log(`[Auto-Sync] Full sync: ${colName}...`);
-
-        const db = mongoose.connection.db;
-        if (!db) throw new Error('Database not connected');
-
-        const collection = db.collection(colName);
-        const documents = await collection.find({}).limit(1000).toArray();
-
-        // console.log(`[Auto-Sync] Found ${documents.length} documents in ${colName}`);
-
-        // Determine target collections
-        const targetCollections = this.getTargetCollections(colName);
-
-        for (const doc of documents) {
-          for (const targetCol of targetCollections) {
-            try {
-              await this.syncDocument(doc, colName, targetCol);
-              totalSynced++;
-            } catch (error) {
-              // console.error(`[Auto-Sync] Error syncing document:`, error);
-              totalErrors++;
-            }
-          }
-        }
-
-        // console.log(`[Auto-Sync] ✅ Completed: ${colName} (${documents.length} docs)`);
-      } catch (error) {
-        // console.error(`[Auto-Sync] ❌ Failed: ${colName}:`, error);
-        totalErrors++;
-      }
-    }
-
-    // console.log(`[Auto-Sync] Full sync complete: ${totalSynced} synced, ${totalErrors} errors`);
-
-    return {
-      totalSynced,
-      totalErrors,
-      collections: collectionsToSync.length
-    };
-  },
-
-  /**
-   * Health check
-   */
-  async healthCheck() {
-    try {
-      // Check Qdrant connection
-      const collections = await qdrantClient.getCollections();
-
-      return {
-        healthy: true,
-        qdrantConnected: true,
-        collectionsAvailable: collections.collections.length,
-        activeMonitors: this.changeStreams.size,
-        syncStats: this.getSyncStats()
-      };
-    } catch (error) {
-      return {
-        healthy: false,
-        error: error instanceof Error ? error.message : 'Unknown error',
-        activeMonitors: this.changeStreams.size
-      };
-    }
-  }
 };
 
 export default AutoSyncEngine;

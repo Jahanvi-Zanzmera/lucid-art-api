@@ -1,13 +1,14 @@
 import { Router } from 'express';
-import { getMongodbData } from '../controller/luci/luci.controller';
+import { getAllCollections, getCollectionData, getDatabaseStats } from '../controller/luci/database.controller';
+import { authenticateToken, authorizeRoles } from '../middleware/utils/authMiddleware';
 
 const router = Router();
 
+router.use(authenticateToken, authorizeRoles('admin'));
 
-// MongoDB data routes
-router.get("/collections", getMongodbData.getAllCollections);
-router.get("/collections/:collectionName", getMongodbData.getCollectionData);
-router.get("/stats", getMongodbData.getDatabaseStats);
+router.get('/collections', getAllCollections);
+router.get('/collections/:collectionName', getCollectionData);
+router.get('/stats', getDatabaseStats);
 
 export const data = router;
 export default router;

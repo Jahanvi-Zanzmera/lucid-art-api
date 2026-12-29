@@ -78,7 +78,6 @@ class SessionPersistenceService {
                 cachedAt: new Date(),
             });
 
-            console.log(`[SessionPersistenceService] Saved session for user ${session.userId}`);
         } catch (error) {
             console.error('[SessionPersistenceService] Error saving session:', error);
         }
@@ -92,7 +91,6 @@ class SessionPersistenceService {
             // Check cache first
             const cached = this.sessionCache.get(userId);
             if (cached && (Date.now() - cached.cachedAt.getTime()) < this.CACHE_TTL_MS) {
-                console.log(`[SessionPersistenceService] Cache hit for user ${userId}`);
                 return cached.session;
             }
 
@@ -100,7 +98,6 @@ class SessionPersistenceService {
             const sessionDoc = await LuciSessionModel.findOne({ userId }).lean();
 
             if (!sessionDoc) {
-                console.log(`[SessionPersistenceService] No session found for user ${userId}`);
                 return null;
             }
 
@@ -144,7 +141,6 @@ class SessionPersistenceService {
                 cachedAt: new Date(),
             });
 
-            console.log(`[SessionPersistenceService] Restored session for user ${userId} with ${session.history.length} messages`);
             return session;
         } catch (error) {
             console.error('[SessionPersistenceService] Error restoring session:', error);
@@ -232,7 +228,6 @@ class SessionPersistenceService {
                 { $set: { isActive: false } }
             );
             this.sessionCache.delete(userId);
-            console.log(`[SessionPersistenceService] Cleared session for user ${userId}`);
         } catch (error) {
             console.error('[SessionPersistenceService] Error clearing session:', error);
         }
@@ -296,7 +291,6 @@ class SessionPersistenceService {
                 { $set: { isActive: false } }
             );
 
-            console.log(`[SessionPersistenceService] Deactivated ${result.modifiedCount} stale sessions`);
             return result.modifiedCount;
         } catch (error) {
             console.error('[SessionPersistenceService] Error cleaning up sessions:', error);
@@ -309,7 +303,6 @@ class SessionPersistenceService {
      */
     clearCache(): void {
         this.sessionCache.clear();
-        console.log('[SessionPersistenceService] Cache cleared');
     }
 }
 

@@ -10,8 +10,15 @@ import { QdrantVectorStore } from '@langchain/qdrant';
 import { HumanMessage, AIMessage, BaseMessage } from '@langchain/core/messages';
 import mongoose from 'mongoose';
 import { randomUUID } from 'crypto';
-
-
+import {
+  ARTIST_VECTOR_COLLECTION as ARTIST_COLLECTION,
+  BUYER_VECTOR_COLLECTION as BUYER_COLLECTION,
+  CATEGORY_VECTOR_COLLECTION as CATEGORY_COLLECTION,
+  PUBLIC_VECTOR_FILTER,
+  PUBLIC_VECTOR_MARKER,
+  getIndexedCollections,
+  toPublicDocument,
+} from '../luci/knowledgeBase';
 
 // ============================================================================
 // CONFIG
@@ -20,9 +27,6 @@ const QDRANT_URL = process.env.QDRANT_URL;
 const QDRANT_API_KEY = process.env.QDRANT_API_KEY;
 const IS_QDRANT_CONFIGURED = !!(QDRANT_URL && QDRANT_API_KEY);
 
-const ARTIST_COLLECTION = 'lucid_artist_data';
-const BUYER_COLLECTION = 'lucid_buyer_data';
-const CATEGORY_COLLECTION = 'lucid_category_options';
 const VECTOR_SIZE = 1536; // 1536 dimensions for 'text-embedding-3-small'
 
 // Log Qdrant configuration status
@@ -80,7 +84,6 @@ if (typeof process !== 'undefined' && !process.env.VERCEL) {
       }
     }
     if (cleaned > 0) {
-      console.log(`[Embedding Cache] Cleaned ${cleaned} expired entries, ${embeddingCache.size} remaining`);
     }
   }, 10 * 60 * 1000);
 }
@@ -91,22 +94,6 @@ const textSplitter = new RecursiveCharacterTextSplitter({
   chunkOverlap: 150, // ✅ Reduced from 200
   separators: ['\n\n', '\n', '. ', ', ', ' ', ''],
 });
-
-// ============================================================================
-// COLLECTION MAPPING
-// ============================================================================
-const ARTIST_COLLECTIONS = [
-  'artworks', 'licenses', 'licenseassignments', 'licensecustomizationrequests',
-  'payouts', 'artistapplications', 'projects',
-];
-
-const BUYER_COLLECTIONS = [
-  'lightboxes', 'carts', 'payments', 'projects',
-];
-
-const COMMON_COLLECTIONS = [
-  'users', 'notifications', 'conversations', 'lucimessages',
-];
 
 // ============================================================================
 // PROMPT TEMPLATES
@@ -171,6 +158,7 @@ interface ChunkMetadata {
   chunkIndex: number;
   totalChunks: number;
   syncedAt: string;
+  visibility?: string;
 }
 
 interface SearchResult {
@@ -211,32 +199,6 @@ export const qdrantService = {
         await qdrantClient.createCollection(ARTIST_COLLECTION, {
           vectors: { size: VECTOR_SIZE, distance: 'Cosine' },
         });
-        console.log(`✅ Created collection: ${ARTIST_COLLECTION}`);
-      }
-
-      // Ensure indexes exist for artist collection
-      try {
-        await qdrantClient.createPayloadIndex(ARTIST_COLLECTION, {
-          field_name: 'mongoId',
-          field_schema: 'keyword',
-        });
-        console.log(`✅ Created index: mongoId on ${ARTIST_COLLECTION}`);
-      } catch (e: any) {
-        if (!e.message?.includes('already exists')) {
-          console.log(`⚠️ Index mongoId might already exist on ${ARTIST_COLLECTION}`);
-        }
-      }
-
-      try {
-        await qdrantClient.createPayloadIndex(ARTIST_COLLECTION, {
-          field_name: 'collection',
-          field_schema: 'keyword',
-        });
-        console.log(`✅ Created index: collection on ${ARTIST_COLLECTION}`);
-      } catch (e: any) {
-        if (!e.message?.includes('already exists')) {
-          console.log(`⚠️ Index collection might already exist on ${ARTIST_COLLECTION}`);
-        }
       }
 
       // Create buyer collection
@@ -244,7 +206,6 @@ export const qdrantService = {
         await qdrantClient.createCollection(BUYER_COLLECTION, {
           vectors: { size: VECTOR_SIZE, distance: 'Cosine' },
         });
-        console.log(`✅ Created collection: ${BUYER_COLLECTION}`);
       }
 
       // Create category options collection
@@ -252,50 +213,18 @@ export const qdrantService = {
         await qdrantClient.createCollection(CATEGORY_COLLECTION, {
           vectors: { size: VECTOR_SIZE, distance: 'Cosine' },
         });
-        console.log(`✅ Created collection: ${CATEGORY_COLLECTION}`);
       }
 
-      // Ensure indexes exist for category collection
-      try {
-        await qdrantClient.createPayloadIndex(CATEGORY_COLLECTION, {
-          field_name: 'categoryId',
-          field_schema: 'keyword',
-        });
-        console.log(`✅ Created index: categoryId on ${CATEGORY_COLLECTION}`);
-      } catch (e: any) {
-        if (!e.message?.includes('already exists')) {
-          console.log(`⚠️ Index categoryId might already exist on ${CATEGORY_COLLECTION}`);
+      // Creating an index that already exists is a no-op
+      for (const name of [ARTIST_COLLECTION, BUYER_COLLECTION]) {
+        for (const field of ['mongoId', 'collection', 'visibility']) {
+          await qdrantClient.createPayloadIndex(name, { field_name: field, field_schema: 'keyword' });
         }
       }
-
-      // Ensure indexes exist for buyer collection
-      try {
-        await qdrantClient.createPayloadIndex(BUYER_COLLECTION, {
-          field_name: 'mongoId',
-          field_schema: 'keyword',
-        });
-        console.log(`✅ Created index: mongoId on ${BUYER_COLLECTION}`);
-      } catch (e: any) {
-        if (!e.message?.includes('already exists')) {
-          console.log(`⚠️ Index mongoId might already exist on ${BUYER_COLLECTION}`);
-        }
-      }
-
-      try {
-        await qdrantClient.createPayloadIndex(BUYER_COLLECTION, {
-          field_name: 'collection',
-          field_schema: 'keyword',
-        });
-        console.log(`✅ Created index: collection on ${BUYER_COLLECTION}`);
-      } catch (e: any) {
-        if (!e.message?.includes('already exists')) {
-          console.log(`⚠️ Index collection might already exist on ${BUYER_COLLECTION}`);
-        }
-      }
+      await qdrantClient.createPayloadIndex(CATEGORY_COLLECTION, { field_name: 'categoryId', field_schema: 'keyword' });
 
       return { success: true, message: 'Collections initialized' };
     } catch (error) {
-      // console.error('❌ Qdrant init error:', error);
       throw error;
     }
   },
@@ -411,16 +340,12 @@ export const qdrantService = {
     const db = mongoose.connection.db;
     if (!db) throw new Error('Database not connected');
 
-    const mongoCollections = role === 'artist'
-      ? [...ARTIST_COLLECTIONS, ...COMMON_COLLECTIONS]
-      : [...BUYER_COLLECTIONS, ...COMMON_COLLECTIONS];
+    const mongoCollections = getIndexedCollections(role);
 
     const targetCollection = role === 'artist' ? ARTIST_COLLECTION : BUYER_COLLECTION;
     
     let totalChunks = 0;
     const results: any[] = [];
-
-    console.log(`🔄 Syncing ${role} data to Qdrant...`);
 
     for (const collectionName of mongoCollections) {
       try {
@@ -429,15 +354,19 @@ export const qdrantService = {
         let collectionChunks = 0;
 
         for (const doc of documents) {
+          const publicDocument = toPublicDocument(collectionName, doc);
+          if (!publicDocument) continue;
+
           // Step 2: Convert to text
-          const text = qdrantService.documentToText(doc, collectionName);
+          const text = qdrantService.documentToText(publicDocument, collectionName);
           
           // Step 3: Split into chunks
           const chunks = await qdrantService.splitIntoChunks(text, {
             collection: collectionName,
             mongoId: doc._id?.toString(),
-            role: COMMON_COLLECTIONS.includes(collectionName) ? 'common' : role,
+            role: collectionName === 'users' ? 'common' : role,
             syncedAt: new Date().toISOString(),
+            ...PUBLIC_VECTOR_MARKER,
           });
           
           // Step 4 & 5: Embed and store
@@ -453,14 +382,12 @@ export const qdrantService = {
           status: 'synced',
         });
         
-        console.log(`  ✅ ${collectionName}: ${documents.length} docs → ${collectionChunks} chunks`);
       } catch (err: any) {
         results.push({
           collection: collectionName,
           error: err.message,
           status: 'failed',
         });
-        console.log(`  ❌ ${collectionName}: ${err.message}`);
       }
     }
 
@@ -489,6 +416,7 @@ export const qdrantService = {
     // Search Qdrant with optimized params for accuracy
     const results = await qdrantClient.search(targetCollection, {
       vector: queryVector,
+      filter: PUBLIC_VECTOR_FILTER,
       limit: limit + 2, // Get extra results for better selection
       with_payload: true,
       score_threshold: 0.50, // Lowered from 0.60 for better coverage - filter irrelevant results in post-processing
@@ -558,7 +486,6 @@ export const qdrantService = {
         const additionalQueries = expanded.split('\n').filter(q => q.trim()).slice(0, 3);
         allQueries = [query, ...additionalQueries];
       } catch (e) {
-        console.log('Query expansion failed, using original query');
       }
     }
 
@@ -568,13 +495,12 @@ export const qdrantService = {
     );
 
     // Build filter
-    const filter: any = { must: [] };
-    if (collections && collections.length > 0) {
-      filter.must.push({
-        key: 'collection',
-        match: { any: collections },
-      });
-    }
+    const filter = {
+      must: [
+        ...PUBLIC_VECTOR_FILTER.must,
+        ...(collections?.length ? [{ key: 'collection', match: { any: collections } }] : []),
+      ],
+    };
 
     // Search with all query variants
     const searchPromises = vectors.map(vector =>
@@ -583,7 +509,7 @@ export const qdrantService = {
         limit: Math.ceil(limit / allQueries.length) + 3,
         with_payload: true,
         score_threshold: scoreThreshold,
-        filter: filter.must.length > 0 ? filter : undefined,
+        filter,
       })
     );
 
@@ -652,7 +578,6 @@ Ranking (e.g., "3,1,2,4"):
           finalResults = order.map(i => finalResults[i]).filter(Boolean);
         }
       } catch (e) {
-        console.log('Reranking failed, using original order');
       }
     }
 
@@ -788,6 +713,7 @@ Ranking (e.g., "3,1,2,4"):
       const retriever = vectorStore.asRetriever({
         k: limit,
         searchType: 'similarity',
+        filter: PUBLIC_VECTOR_FILTER,
       });
 
       // Format chat history for context (reduced to last 4 messages for speed)
@@ -924,25 +850,6 @@ Provide your brief, helpful response:`);
     }
   },
 
-  // ========== UTILITY FUNCTIONS ==========
-
-  // Clear embedding cache (useful for memory management)
-  clearEmbeddingCache: () => {
-    embeddingCache.clear();
-    console.log('✅ Embedding cache cleared');
-    return { success: true, message: 'Cache cleared' };
-  },
-
-  // Get cache stats
-  getCacheStats: () => {
-    return {
-      size: embeddingCache.size,
-      maxSize: CACHE_MAX_SIZE,
-      ttlMinutes: CACHE_TTL_MS / 60000,
-      hitRate: embeddingCache.size > 0 ? 'Active' : 'Empty',
-    };
-  },
-
   // ========== HEALTH CHECK & SYNC VERIFICATION ==========
   /**
    * Verify Qdrant connection and check if collections have data
@@ -989,14 +896,11 @@ Provide your brief, helpful response:`);
         }
       }
 
-      console.log('[Qdrant] Connection verified:');
       collectionStatus.forEach(c => {
         const status = c.synced ? '✅' : '⚠️';
-        console.log(`  ${status} ${c.name}: ${c.pointsCount} points`);
       });
 
       if (needsSync) {
-        console.log('[Qdrant] ⚠️ Some collections need syncing. Run /api/luci/qdrant/sync to populate data.');
       }
 
       return {
@@ -1020,11 +924,9 @@ Provide your brief, helpful response:`);
    */
   initializeOnStartup: async (): Promise<void> => {
     if (!qdrantClient) {
-      console.log('[Qdrant] Skipping startup initialization - not configured');
       return;
     }
     try {
-      console.log('[Qdrant] Initializing on startup...');
       
       // Initialize collections (creates if not exist)
       await qdrantService.initializeCollections();
@@ -1040,16 +942,13 @@ Provide your brief, helpful response:`);
       // Auto-sync categories if empty (they're small and essential for image uploads)
       const categoryCollection = status.collections.find(c => c.name === CATEGORY_COLLECTION);
       if (categoryCollection && !categoryCollection.synced) {
-        console.log('[Qdrant] Auto-syncing category options...');
         try {
           await qdrantService.syncCategoryOptionsToQdrant();
-          console.log('[Qdrant] ✅ Category options synced automatically');
         } catch (e: any) {
           console.warn('[Qdrant] ⚠️ Could not auto-sync categories:', e.message);
         }
       }
 
-      console.log('[Qdrant] ✅ Initialization complete');
     } catch (error: any) {
       console.error('[Qdrant] ❌ Initialization error:', error.message);
       if (error.message?.includes('fetch failed') || (error as any).code === 'ENOTFOUND') {
@@ -1064,28 +963,22 @@ Provide your brief, helpful response:`);
       return { success: false, message: 'Qdrant not configured' };
     }
     try {
-      console.log('🔧 Recreating collections with correct vector dimensions...');
 
       // Delete and recreate artist collection
       try {
         await qdrantClient.deleteCollection(ARTIST_COLLECTION);
-        console.log(`🗑️ Deleted old ${ARTIST_COLLECTION}`);
       } catch (e) {
-        console.log(`⚠️ ${ARTIST_COLLECTION} didn't exist or couldn't be deleted`);
       }
 
       // Delete and recreate buyer collection
       try {
         await qdrantClient.deleteCollection(BUYER_COLLECTION);
-        console.log(`🗑️ Deleted old ${BUYER_COLLECTION}`);
       } catch (e) {
-        console.log(`⚠️ ${BUYER_COLLECTION} didn't exist or couldn't be deleted`);
       }
 
       // Recreate with correct dimensions
       await qdrantService.initializeCollections();
 
-      console.log('✅ Collections recreated successfully with 1536 dimensions');
       return { success: true, message: 'Collections recreated with correct dimensions' };
     } catch (error) {
       console.error('❌ Error recreating collections:', error);
@@ -1097,28 +990,6 @@ Provide your brief, helpful response:`);
     if (!qdrantClient) return [];
     const result = await qdrantClient.getCollections();
     return result.collections;
-  },
-
-  getCollectionInfo: async (role: 'artist' | 'buyer') => {
-    if (!qdrantClient) return null;
-    const targetCollection = role === 'artist' ? ARTIST_COLLECTION : BUYER_COLLECTION;
-    return await qdrantClient.getCollection(targetCollection);
-  },
-
-  clearCollection: async (role: 'artist' | 'buyer') => {
-    if (!qdrantClient) return { success: false, message: 'Qdrant not configured' };
-    const targetCollection = role === 'artist' ? ARTIST_COLLECTION : BUYER_COLLECTION;
-    await qdrantClient.delete(targetCollection, {
-      filter: { must: [{ key: 'role', match: { value: role } }] },
-    });
-    return { success: true, message: `Cleared ${targetCollection}` };
-  },
-
-  deleteCollection: async (role: 'artist' | 'buyer') => {
-    if (!qdrantClient) return { success: false, message: 'Qdrant not configured' };
-    const targetCollection = role === 'artist' ? ARTIST_COLLECTION : BUYER_COLLECTION;
-    await qdrantClient.deleteCollection(targetCollection);
-    return { success: true, message: `Deleted ${targetCollection}` };
   },
 
   // ========== CATEGORY OPTIONS SYNC & SEARCH ==========
@@ -1142,8 +1013,6 @@ Provide your brief, helpful response:`);
       if (categoryOptions.length === 0) {
         return { success: false, message: 'No categoryOptions found in MongoDB', count: 0 };
       }
-
-      console.log(`🔄 Syncing ${categoryOptions.length} categories to Qdrant...`);
 
       let synced = 0;
       for (const category of categoryOptions) {
@@ -1170,7 +1039,6 @@ Provide your brief, helpful response:`);
         });
 
         synced++;
-        console.log(`  ✅ Synced category: ${category.label}`);
       }
 
       return {
@@ -1204,24 +1072,20 @@ Provide your brief, helpful response:`);
       return { categories: [], bestMatch: null };
     }
     try {
-      console.log(`[Category Search] Searching for description: ${imageDescription.substring(0, 100)}...`);
       
       // Check if category collection has data, if not, auto-sync
       try {
         const collectionInfo = await qdrantClient!.getCollection(CATEGORY_COLLECTION);
         if (collectionInfo.points_count === 0) {
-          console.log(`[Category Search] Category collection is empty, auto-syncing...`);
           await qdrantService.syncCategoryOptionsToQdrant();
         }
       } catch (e) {
-        console.log(`[Category Search] Creating category collection and syncing...`);
         await qdrantService.initializeCollections();
         await qdrantService.syncCategoryOptionsToQdrant();
       }
 
       // Generate embedding for image description
       const queryVector = await qdrantService.generateEmbedding(imageDescription);
-      console.log(`[Category Search] Generated embedding vector, length: ${queryVector.length}`);
 
       // Search in category collection - NO score_threshold to get all matches
       const results = await qdrantClient.search(CATEGORY_COLLECTION, {
@@ -1231,7 +1095,6 @@ Provide your brief, helpful response:`);
         // Removed score_threshold to get all potential matches
       });
 
-      console.log(`[Category Search] Found ${results.length} results from Qdrant`);
       
       const categories = results.map(r => {
         const cat = {
@@ -1239,7 +1102,6 @@ Provide your brief, helpful response:`);
           label: r.payload?.label as string || '',
           score: r.score,
         };
-        console.log(`[Category Search] Category: ${cat.label} (${cat.categoryId}) - Score: ${(cat.score * 100).toFixed(1)}%`);
         return cat;
       });
 
@@ -1286,9 +1148,7 @@ Provide your brief, helpful response:`);
       // Delete existing
       try {
         await qdrantClient.deleteCollection(CATEGORY_COLLECTION);
-        console.log(`🗑️ Deleted old ${CATEGORY_COLLECTION}`);
       } catch (e) {
-        console.log(`⚠️ ${CATEGORY_COLLECTION} didn't exist or couldn't be deleted`);
       }
 
       // Create new
@@ -1302,7 +1162,6 @@ Provide your brief, helpful response:`);
         field_schema: 'keyword',
       });
 
-      console.log(`✅ Recreated ${CATEGORY_COLLECTION}`);
       return { success: true, message: 'Category collection recreated' };
     } catch (error) {
       console.error('❌ Error recreating category collection:', error);

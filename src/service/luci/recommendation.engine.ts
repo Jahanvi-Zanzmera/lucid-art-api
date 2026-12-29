@@ -1,3 +1,4 @@
+import { withPublicAssets } from '../artwork/publicAssets';
 import mongoose from 'mongoose';
 import ArtworkModel from '../../model/artwork.model';
 import UserBehaviorModel from '../../model/userBehavior.model';
@@ -14,7 +15,6 @@ interface RecommendationResult {
   reason: string;
   artwork?: any;
 }
-
 
 export const RecommendationEngine = {
   /**
@@ -99,7 +99,7 @@ export const RecommendationEngine = {
         const artworkIds = recommendations.map(r => new mongoose.Types.ObjectId(r.artworkId));
         const artworks = await ArtworkModel.find({ _id: { $in: artworkIds }, status: 'published' }).lean();
 
-        const artworkMap = new Map(artworks.map(a => [a._id.toString(), a]));
+        const artworkMap = new Map(artworks.map(a => [a._id.toString(), withPublicAssets(a)]));
 
         recommendations = recommendations
           .map(r => ({
@@ -284,7 +284,7 @@ export const RecommendationEngine = {
         artworkId: artwork._id.toString(),
         score: 0.7,
         reason: 'Trending this week',
-        ...(includeArtworkData && { artwork })
+        ...(includeArtworkData && { artwork: withPublicAssets(artwork) })
       }));
     } catch (error) {
       console.error('[Trending Error]', error);

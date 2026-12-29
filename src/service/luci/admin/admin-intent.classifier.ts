@@ -1,9 +1,5 @@
-import OpenAI from 'openai';
+import { openai } from '../openai.client';
 import { AdminIntent, AdminQueryParams, AdminIntentResult, ADMIN_INTENT_METADATA } from './admin-intent.types';
-
-const openai = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-});
 
 /**
  * AdminIntentClassifier - Classifies admin queries into intents
