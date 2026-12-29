@@ -40,6 +40,8 @@ const write = (file, content) => {
     writeFileSync(path.join(target, file), content);
 };
 
+write(MARKER, 'Being built.\n'); // Lets a failed build be replaced
+
 const usage = new Map();
 for (const file of retained) {
     const buffer = readFileSync(path.join(root, file));
