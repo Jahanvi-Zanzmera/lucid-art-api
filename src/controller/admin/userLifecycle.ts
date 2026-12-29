@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import User from '../../model/user.model';
+import { invalidateUserCache } from '../../service/auth/userCache.service';
 import { renameId } from '../../service/renameId';
 
 export const softDeleteUserController = async (req: Request, res: Response) => {
@@ -14,8 +15,10 @@ export const softDeleteUserController = async (req: Request, res: Response) => {
         }
         user.isDeleted = true;
         await user.save();
+        await invalidateUserCache(userId);
         return res.status(200).json({ success: true, message: 'User soft-deleted successfully', data: renameId(user.toJSON()) });
     } catch (error) {
+        console.error('User status change failed:', error);
         return res.status(500).json({ success: false, message: 'INTERNAL_SERVER_ERROR', data: [] });
     }
 };
@@ -32,10 +35,10 @@ export const restoreUserController = async (req: Request, res: Response) => {
         }
         user.isDeleted = false;
         await user.save();
+        await invalidateUserCache(userId);
         return res.status(200).json({ success: true, message: 'User restored successfully', data: renameId(user.toJSON()) });
     } catch (error) {
+        console.error('User status change failed:', error);
         return res.status(500).json({ success: false, message: 'INTERNAL_SERVER_ERROR', data: [] });
     }
 };
-
-export default { softDeleteUserController, restoreUserController };

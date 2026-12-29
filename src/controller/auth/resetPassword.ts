@@ -1,18 +1,18 @@
 import { Request, Response } from 'express';
+import { validationResult } from 'express-validator';
 import bcrypt from 'bcryptjs';
+import { revokeUserSessions } from '../../service/auth/session.service';
 import User from '../../model/user.model';
 import UserSecret from '../../model/userSecret.model';
 
 export const resetPasswordController = async (req: Request, res: Response) => {
-    try {
-        const { uid, token, newPassword } = req.body || {};
-        if (!uid || !token || !newPassword) {
-            return res.status(400).json({ success: false, message: 'INVALID_REQUEST', data: [] });
-        }
-        if (typeof newPassword !== 'string' || newPassword.length < 8) {
-            return res.status(400).json({ success: false, message: 'WEAK_PASSWORD', data: [] });
-        }
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+        return res.status(400).json({ success: false, message: errors.array(), data: [] });
+    }
 
+    try {
+        const { uid, token, newPassword } = req.body;
         const user = await User.findById(uid).lean();
         if (!user) {
             return res.status(400).json({ success: false, message: 'INVALID_USER', data: [] });
@@ -37,14 +37,16 @@ export const resetPasswordController = async (req: Request, res: Response) => {
         const newHash = await bcrypt.hash(newPassword, 10);
         secret.passwordHash = newHash;
         secret.resetTokenUsed = true;
-        secret.resetTokenHash = undefined as any;
-        secret.resetTokenExpiresAt = undefined as any;
+        secret.resetTokenHash = undefined;
+        secret.resetTokenExpiresAt = undefined;
         secret.resetAttempts = 0;
-        secret.lastResetSentAt = undefined as any;
+        secret.lastResetSentAt = undefined;
         await secret.save();
+        await revokeUserSessions(String(user._id));
 
         return res.status(200).json({ success: true, message: 'Password reset successful', data: [] });
     } catch (error) {
+        console.error('Reset password error:', error);
         return res.status(500).json({ success: false, message: 'INTERNAL_SERVER_ERROR', data: [] });
     }
 };

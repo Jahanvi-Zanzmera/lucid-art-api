@@ -1,57 +1,9 @@
 import { Request, Response } from 'express';
 import { validationResult } from 'express-validator';
 import bcrypt from 'bcryptjs';
-import crypto from 'crypto';
 import User from '../../model/user.model';
 import UserSecret from '../../model/userSecret.model';
-import { sendEmailViaBrevo } from '../../service/email/brevo';
-
-// Generate 6-digit OTP
-const generateOTP = (): string => {
-    return Math.floor(100000 + Math.random() * 900000).toString();
-};
-
-// Hash OTP for secure storage
-const hashOTP = async (otp: string): Promise<string> => {
-    return await bcrypt.hash(otp, 10);
-};
-
-// Verify OTP
-const verifyOTP = async (otp: string, hashedOTP: string): Promise<boolean> => {
-    return await bcrypt.compare(otp, hashedOTP);
-};
-
-// Send OTP via email
-const sendOTPEmail = async (email: string, otp: string, username: string): Promise<void> => {
-    const htmlContent = `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-            <div style="text-align: center; margin-bottom: 30px;">
-                <h1 style="color: #333; margin-bottom: 10px;">Verify Your Email</h1>
-                <p style="color: #666; font-size: 16px;">Welcome to Lucid Art Intelligence, ${username}!</p>
-            </div>
-            
-            <div style="background-color: #f8f9fa; padding: 30px; border-radius: 10px; text-align: center; margin-bottom: 30px;">
-                <h2 style="color: #333; margin-bottom: 20px;">Your Verification Code</h2>
-                <div style="background-color: #007bff; color: white; font-size: 32px; font-weight: bold; padding: 20px; border-radius: 8px; letter-spacing: 5px; margin: 20px 0;">
-                    ${otp}
-                </div>
-                <p style="color: #666; margin: 0;">This code will expire in 6 minutes</p>
-            </div>
-            
-            <div style="text-align: center; color: #666; font-size: 14px;">
-                <p>If you didn't request this verification, please ignore this email.</p>
-                <p>For security reasons, do not share this code with anyone.</p>
-            </div>
-        </div>
-    `;
-
-    await sendEmailViaBrevo({
-        toEmail: email,
-        toName: username,
-        subject: 'Verify Your Email - Lucid Art Intelligence',
-        htmlContent
-    });
-};
+import { issueOtp, MAX_OTP_ATTEMPTS, sendOtpEmail } from '../../service/auth/otp.service';
 
 // Send OTP Controller
 export const sendOTPController = async (req: Request, res: Response) => {
@@ -96,14 +48,8 @@ export const sendOTPController = async (req: Request, res: Response) => {
             });
         }
 
-        // Check rate limiting (max 3 OTPs per hour)
-        const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
-        const recentOtps = await UserSecret.countDocuments({
-            userId: user._id,
-            lastOtpSentAt: { $gte: oneHourAgo }
-        });
-
-        if (recentOtps >= 3) {
+        const otp = await issueOtp(userSecret);
+        if (!otp) {
             return res.status(429).json({
                 success: false,
                 message: 'OTP_RATE_LIMIT_EXCEEDED',
@@ -111,21 +57,8 @@ export const sendOTPController = async (req: Request, res: Response) => {
             });
         }
 
-        // Generate and hash OTP
-        const otp = generateOTP();
-        const otpHash = await hashOTP(otp);
-        const otpExpiresAt = new Date(Date.now() + 6 * 60 * 1000); // 6 minutes from now
-
-        // Update user secret with OTP
-        await UserSecret.findByIdAndUpdate(userSecret._id, {
-            otpHash,
-            otpExpiresAt,
-            otpAttempts: 0,
-            lastOtpSentAt: new Date()
-        });
-
         // Send OTP via email
-        await sendOTPEmail(user.email, otp, user.username);
+        await sendOtpEmail(user.email, otp, user.username);
 
         return res.status(200).json({
             success: true,
@@ -186,21 +119,6 @@ export const resendOTPController = async (req: Request, res: Response) => {
             });
         }
 
-        // Check rate limiting (max 3 OTPs per hour)
-        const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
-        const recentOtps = await UserSecret.countDocuments({
-            userId: user._id,
-            lastOtpSentAt: { $gte: oneHourAgo }
-        });
-
-        if (recentOtps >= 3) {
-            return res.status(429).json({
-                success: false,
-                message: 'OTP_RATE_LIMIT_EXCEEDED',
-                data: []
-            });
-        }
-
         // Check if last OTP was sent less than 1 minute ago
         if (userSecret.lastOtpSentAt) {
             const oneMinuteAgo = new Date(Date.now() - 60 * 1000);
@@ -213,21 +131,17 @@ export const resendOTPController = async (req: Request, res: Response) => {
             }
         }
 
-        // Generate and hash new OTP
-        const otp = generateOTP();
-        const otpHash = await hashOTP(otp);
-        const otpExpiresAt = new Date(Date.now() + 6 * 60 * 1000); // 6 minutes from now
-
-        // Update user secret with new OTP
-        await UserSecret.findByIdAndUpdate(userSecret._id, {
-            otpHash,
-            otpExpiresAt,
-            otpAttempts: 0,
-            lastOtpSentAt: new Date()
-        });
+        const otp = await issueOtp(userSecret);
+        if (!otp) {
+            return res.status(429).json({
+                success: false,
+                message: 'OTP_RATE_LIMIT_EXCEEDED',
+                data: []
+            });
+        }
 
         // Send OTP via email
-        await sendOTPEmail(user.email, otp, user.username);
+        await sendOtpEmail(user.email, otp, user.username);
 
         return res.status(200).json({
             success: true,
@@ -305,8 +219,8 @@ export const verifyOTPController = async (req: Request, res: Response) => {
             });
         }
 
-        // Check attempt limit (max 5 attempts)
-        if ((userSecret.otpAttempts || 0) >= 5) {
+        // Check attempt limit 
+        if ((userSecret.otpAttempts || 0) >= MAX_OTP_ATTEMPTS) {
             return res.status(400).json({
                 success: false,
                 message: 'MAX_OTP_ATTEMPTS_EXCEEDED',
@@ -315,7 +229,7 @@ export const verifyOTPController = async (req: Request, res: Response) => {
         }
 
         // Verify OTP
-        const isValidOTP = await verifyOTP(otp, userSecret.otpHash);
+        const isValidOTP = await bcrypt.compare(otp, userSecret.otpHash);
 
         if (!isValidOTP) {
             // Increment attempt counter

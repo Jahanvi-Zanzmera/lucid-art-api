@@ -26,8 +26,7 @@ const UserSchema = new Schema<IUserDocument>({
     termsAccepted: { type: Boolean, default: false },
     termsAcceptedAt: { type: Date, default: null },
     availableForAssignment: { type: Boolean, default: true },
-
-
+    tokensValidAfter: { type: Date },
 }, {
     timestamps: true,
     toJSON: {
@@ -40,10 +39,8 @@ const UserSchema = new Schema<IUserDocument>({
             if (ret && ('__v' in ret)) {
                 delete ret.__v;
             }
-            if (ret && ('secretId' in ret)) {
-                // keep secretId visible or hide? If needed, uncomment to hide
-                // delete ret.secretId;
-            }
+            delete ret.secretId;
+            delete ret.tokensValidAfter;
             return ret;
         }
     },

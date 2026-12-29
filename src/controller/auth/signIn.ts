@@ -1,29 +1,10 @@
 import { Request, Response } from 'express';
 import { validationResult } from 'express-validator';
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
 import User from '../../model/user.model';
 import UserSecret from '../../model/userSecret.model';
 import { renameId } from '../../service/renameId';
-
-const ACCESS_TOKEN_EXPIRES_IN = '24h';
-const REFRESH_TOKEN_EXPIRES_IN = '7d';
-
-// Validate JWT secrets on module load
-const JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET;
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET;
-
-if (!JWT_ACCESS_SECRET || !JWT_REFRESH_SECRET) {
-    throw new Error('JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be configured in environment variables');
-}
-
-function signAccessToken(payload: object) {
-    return jwt.sign(payload, JWT_ACCESS_SECRET || '', { expiresIn: ACCESS_TOKEN_EXPIRES_IN });
-}
-
-function signRefreshToken(payload: object) {
-    return jwt.sign(payload, JWT_REFRESH_SECRET || '', { expiresIn: REFRESH_TOKEN_EXPIRES_IN });
-}
+import { issueTokens } from '../../service/auth/token.service';
 
 export const signInUserController = async (req: Request, res: Response) => {
     const errors = validationResult(req);
@@ -52,6 +33,10 @@ export const signInUserController = async (req: Request, res: Response) => {
 
         const ok = await bcrypt.compare(password, secret.passwordHash);
         if (!ok) {
+            return res.status(401).json({ success: false, message: 'INVALID_CREDENTIALS', data: [] });
+        }
+
+        if (user.isDeleted) {
             return res.status(401).json({ success: false, message: 'INVALID_CREDENTIALS', data: [] });
         }
 
@@ -85,14 +70,7 @@ export const signInUserController = async (req: Request, res: Response) => {
             });
         }
 
-        const payload = {
-            userId: user._id.toString(),
-            role: user.role,
-        };
-
-
-        const accessToken = signAccessToken(payload);
-        const refreshToken = signRefreshToken(payload);
+        const { accessToken, refreshToken } = issueTokens(user._id.toString(), user.role);
 
         return res.status(200).json({
             success: true,
@@ -111,6 +89,7 @@ export const signInUserController = async (req: Request, res: Response) => {
             }
         });
     } catch (error) {
+        console.error('Sign in error:', error);
         return res.status(500).json({ success: false, message: 'INTERNAL_SERVER_ERROR', data: [] });
     }
 };

@@ -1,12 +1,13 @@
 import { Request, Response } from 'express';
-import jwt from 'jsonwebtoken';
+import { isProduction } from '../../config/env';
+import { verifyAccessToken, verifyRefreshToken } from '../../service/auth/token.service';
 
 const ACCESS_COOKIE = 'accessToken';
 const REFRESH_COOKIE = 'refreshToken';
 
 const cookieOptions = {
   httpOnly: true as const,
-  secure: process.env.NODE_ENV === 'production',
+  secure: isProduction(),
   sameSite: 'lax' as const,
   path: '/',
 };
@@ -20,8 +21,8 @@ export const setSessionController = async (req: Request, res: Response) => {
 
     // Verify tokens before setting to cookies (basic safety)
     try {
-      jwt.verify(accessToken, process.env.JWT_ACCESS_SECRET || 'access_secret_dev');
-      jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET || 'refresh_secret_dev');
+      verifyAccessToken(accessToken);
+      verifyRefreshToken(refreshToken);
     } catch {
       return res.status(401).json({ success: false, message: 'INVALID_TOKENS', data: [] });
     }
@@ -32,7 +33,8 @@ export const setSessionController = async (req: Request, res: Response) => {
     res.cookie(REFRESH_COOKIE, refreshToken, { ...cookieOptions, maxAge: 7 * 24 * 60 * 60 * 1000 });
 
     return res.status(200).json({ success: true, message: 'SESSION_SET', data: [] });
-  } catch (e) {
+  } catch (error) {
+    console.error('Session cookie error:', error);
     return res.status(500).json({ success: false, message: 'INTERNAL_SERVER_ERROR', data: [] });
   }
 };
@@ -42,7 +44,8 @@ export const clearSessionController = async (_req: Request, res: Response) => {
     res.cookie(ACCESS_COOKIE, '', { ...cookieOptions, maxAge: 0 });
     res.cookie(REFRESH_COOKIE, '', { ...cookieOptions, maxAge: 0 });
     return res.status(200).json({ success: true, message: 'SESSION_CLEARED', data: [] });
-  } catch (e) {
+  } catch (error) {
+    console.error('Session cookie error:', error);
     return res.status(500).json({ success: false, message: 'INTERNAL_SERVER_ERROR', data: [] });
   }
 };

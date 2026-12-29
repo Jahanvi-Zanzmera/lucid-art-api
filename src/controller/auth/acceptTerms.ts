@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { validationResult } from 'express-validator';
 import User from '../../model/user.model';
+import { invalidateUserCache } from '../../service/auth/userCache.service';
 
 export const acceptTermsController = async (req: Request, res: Response) => {
     const errors = validationResult(req);
@@ -44,7 +45,7 @@ export const acceptTermsController = async (req: Request, res: Response) => {
             termsAcceptedAt: new Date()
         });
 
-        const updatedUser = await User.findById(user._id).lean();
+        await invalidateUserCache(String(user._id));
 
         return res.status(200).json({
             success: true,

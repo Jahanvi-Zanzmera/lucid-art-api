@@ -14,6 +14,8 @@ export interface IUserSecret {
     otpExpiresAt?: Date;
     otpAttempts?: number;
     lastOtpSentAt?: Date;
+    otpWindowStartedAt?: Date;
+    otpSentInWindow?: number;
     // Reset attempts rate limiting
     resetAttempts?: number;
     lastResetSentAt?: Date;

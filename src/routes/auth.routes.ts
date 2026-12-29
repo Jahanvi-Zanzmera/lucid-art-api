@@ -10,6 +10,7 @@ import { reqSignUpUserController, reqSignInUserConteroller, reqRefreshTokenContr
 import { validateSignUp, validateUserCredentials, validateRefreshToken, validateForgotPassword, validateResetPassword, validateSendOTP, validateResendOTP, validateVerifyOTP, validateAcceptTerms } from "../middleware/validation/auth.validation";
 
 // error handler
+import { authLimiter, emailLimiter } from "../middleware/security";
 import { asyncHandler } from "../middleware/errorHandler";
 
 
@@ -18,13 +19,15 @@ import { SIGNUP, SIGNIN, REFRESH_TOKEN, FORGOT_PASSWORD, RESET_PASSWORD, SEND_OT
 
 
 
-router.post(SIGNUP, validateSignUp, asyncHandler(reqSignUpUserController));
+router.use(authLimiter);
+
+router.post(SIGNUP, emailLimiter, validateSignUp, asyncHandler(reqSignUpUserController));
 router.post(SIGNIN, validateUserCredentials, asyncHandler(reqSignInUserConteroller));
 router.post(REFRESH_TOKEN, validateRefreshToken, asyncHandler(reqRefreshTokenController));
-router.post(FORGOT_PASSWORD, validateForgotPassword, asyncHandler(reqForgotPasswordController));
+router.post(FORGOT_PASSWORD, emailLimiter, validateForgotPassword, asyncHandler(reqForgotPasswordController));
 router.post(RESET_PASSWORD, validateResetPassword, asyncHandler(reqResetPasswordController));
-router.post(SEND_OTP, validateSendOTP, asyncHandler(reqSendOTPController));
-router.post(RESEND_OTP, validateResendOTP, asyncHandler(reqResendOTPController));
+router.post(SEND_OTP, emailLimiter, validateSendOTP, asyncHandler(reqSendOTPController));
+router.post(RESEND_OTP, emailLimiter, validateResendOTP, asyncHandler(reqResendOTPController));
 router.post(VERIFY_OTP, validateVerifyOTP, asyncHandler(reqVerifyOTPController));
 router.post(ACCEPT_TERMS, validateAcceptTerms, asyncHandler(reqAcceptTermsController));
 

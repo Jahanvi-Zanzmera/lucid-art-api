@@ -35,6 +35,7 @@ export interface IUser {
     isVerified: boolean;
     termsAccepted: boolean;
     termsAcceptedAt?: Date;
+    tokensValidAfter?: Date; // sessions issued before this moment are rejected
     availableForAssignment?: boolean; // Artist availability for assignment requests
     createdAt: Date;
     updatedAt: Date;

@@ -4,50 +4,8 @@ import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import User from '../../model/user.model';
 import UserSecret from '../../model/userSecret.model';
-import { sendEmailViaBrevo } from '../../service/email/brevo';
+import { createOtp, sendOtpEmail } from '../../service/auth/otp.service';
 import { renameId } from '../../service/renameId';
-
-// Generate 6-digit OTP
-const generateOTP = (): string => {
-    return Math.floor(100000 + Math.random() * 900000).toString();
-};
-
-// Hash OTP for secure storage
-const hashOTP = async (otp: string): Promise<string> => {
-    return await bcrypt.hash(otp, 10);
-};
-
-// Send OTP via email
-const sendOTPEmail = async (email: string, otp: string, username: string): Promise<void> => {
-    const htmlContent = `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-            <div style="text-align: center; margin-bottom: 30px;">
-                <h1 style="color: #333; margin-bottom: 10px;">Verify Your Email</h1>
-                <p style="color: #666; font-size: 16px;">Welcome to Lucid Art Intelligence, ${username}!</p>
-            </div>
-            
-            <div style="background-color: #f8f9fa; padding: 30px; border-radius: 10px; text-align: center; margin-bottom: 30px;">
-                <h2 style="color: #333; margin-bottom: 20px;">Your Verification Code</h2>
-                <div style="background-color: #007bff; color: white; font-size: 32px; font-weight: bold; padding: 20px; border-radius: 8px; letter-spacing: 5px; margin: 20px 0;">
-                    ${otp}
-                </div>
-                <p style="color: #666; margin: 0;">This code will expire in 6 minutes</p>
-            </div>
-            
-            <div style="text-align: center; color: #666; font-size: 14px;">
-                <p>If you didn't request this verification, please ignore this email.</p>
-                <p>For security reasons, do not share this code with anyone.</p>
-            </div>
-        </div>
-    `;
-
-    await sendEmailViaBrevo({
-        toEmail: email,
-        toName: username,
-        subject: 'Verify Your Email - Lucid Art Intelligence',
-        htmlContent
-    });
-};
 
 export const signUpUserController = async (req: Request, res: Response) => {
     const errors = validationResult(req);
@@ -84,11 +42,10 @@ export const signUpUserController = async (req: Request, res: Response) => {
             const userId = new mongoose.Types.ObjectId();
             const secretId = new mongoose.Types.ObjectId();
 
-            // decide status and verification based on role
-            const roleToUse = role || 'buyer';
+            // Validation restricts role to buyer or artist. Admins are promoted with `npm run admin:promote`.
+            const roleToUse: 'buyer' | 'artist' = role === 'artist' ? 'artist' : 'buyer';
             // Artists start with "pending" status until they complete onboarding
-            const statusToSet: 'active' | 'pending' = roleToUse === 'artist' ? 'pending' : (roleToUse === 'admin' ? 'active' : 'active');
-            const isVerifiedToSet = roleToUse === 'admin';
+            const statusToSet = roleToUse === 'artist' ? 'pending' : 'active';
 
             await User.create([
                 {
@@ -99,21 +56,12 @@ export const signUpUserController = async (req: Request, res: Response) => {
                     username,
                     fullName,
                     status: statusToSet,
-                    isVerified: isVerifiedToSet,
+                    isVerified: false,
                     termsAccepted: false,
                 }
             ], { session });
 
-            // Generate OTP for email verification (only for non-admin users)
-            let otpHash: string | undefined;
-            let otpExpiresAt: Date | undefined;
-            let otpPlainForEmail: string | undefined; // keep the same OTP for emailing
-
-            if (roleToUse !== 'admin') {
-                otpPlainForEmail = generateOTP();
-                otpHash = await hashOTP(otpPlainForEmail);
-                otpExpiresAt = new Date(Date.now() + 6 * 60 * 1000); // 6 minutes from now
-            }
+            const { otp, otpHash, otpExpiresAt } = await createOtp();
 
             await UserSecret.create([
                 {
@@ -123,31 +71,25 @@ export const signUpUserController = async (req: Request, res: Response) => {
                     otpHash,
                     otpExpiresAt,
                     otpAttempts: 0,
-                    lastOtpSentAt: roleToUse !== 'admin' ? new Date() : undefined,
+                    lastOtpSentAt: new Date(),
                 }
             ], { session });
 
             await session.commitTransaction();
             session.endSession();
 
-            // Send OTP email for non-admin users using the SAME OTP that was stored
-            if (roleToUse !== 'admin' && otpPlainForEmail) {
-                try {
-                    // Use username if provided, otherwise use fullName or email
-                    const displayName = username || fullName || email.split('@')[0];
-                    await sendOTPEmail(email, otpPlainForEmail, displayName);
-                } catch (emailError) {
-                    console.error('Failed to send OTP email:', emailError);
-                    // Don't fail the registration if email fails
-                }
+            try {
+                const displayName = username || fullName || email.split('@')[0];
+                await sendOtpEmail(email, otp, displayName);
+            } catch (emailError) {
+                // The account exists and the user can request another code, so registration still succeeds
+                console.error('Failed to send OTP email:', emailError);
             }
 
             const created = await User.findById(userId);
             return res.status(201).json({
                 success: true,
-                message: roleToUse === 'admin'
-                    ? 'User registered successfully.'
-                    : 'User registered successfully. Please check your email for verification code.',
+                message: 'User registered successfully. Please check your email for verification code.',
                 data: created ? renameId(created) : null
             });
         } catch (e) {

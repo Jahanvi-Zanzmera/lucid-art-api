@@ -1,91 +1,127 @@
 import { Request, Response, NextFunction } from 'express';
-import jwt, { JwtPayload } from 'jsonwebtoken';
+import { JwtPayload } from 'jsonwebtoken';
+import mongoose from 'mongoose';
 import User from '../../model/user.model';
-import { getRedisClient } from '../../config/redis';
+import { UserRole } from '../../interface/user.interface';
+import { AuthUser } from '../../types/auth';
+import { getTokenUserId, isTokenRevoked, verifyAccessToken } from '../../service/auth/token.service';
+import { cacheUser, getCachedUser } from '../../service/auth/userCache.service';
 
-// Validate JWT secrets on startup
-const JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET;
-if (!JWT_ACCESS_SECRET) {
-    throw new Error('JWT_ACCESS_SECRET must be configured in environment variables');
+function getBearerToken(req: Request): string | undefined {
+    const header = req.headers.authorization;
+    return header?.startsWith('Bearer ') ? header.slice('Bearer '.length) : undefined;
 }
 
-export const authenticateToken = async (req: Request, res: Response, next: NextFunction) => {
-    const authHeader = req.headers.authorization;
-    const token = authHeader?.startsWith('Bearer ') ? authHeader.split(' ')[1] : undefined;
+async function loadUser(userId: string): Promise<AuthUser | null> {
+    const cached = await getCachedUser<AuthUser>(userId);
+    if (cached) return { ...cached, _id: new mongoose.Types.ObjectId(String(cached._id)) }; // JSON turned the id into a string
 
+    const user = await User.findById(userId).select('-secretId').lean() as AuthUser | null;
+    if (user) await cacheUser(userId, user);
+    return user;
+}
+
+type AuthResult =
+    | { ok: true; user: AuthUser; payload: JwtPayload }
+    | { ok: false; status: 401 | 403; message: string; data?: object[] };
+
+async function authenticate(token: string): Promise<AuthResult> {
+    let payload: JwtPayload;
+    try {
+        payload = verifyAccessToken(token);
+    } catch {
+        return { ok: false, status: 403, message: 'Invalid token' };
+    }
+
+    const userId = getTokenUserId(payload);
+    if (!userId) {
+        return { ok: false, status: 403, message: 'Invalid token payload' };
+    }
+
+    const user = await loadUser(userId);
+    if (!user || user.isDeleted) {
+        return { ok: false, status: 401, message: 'Account is deactivated or unauthorized' };
+    }
+    if (isTokenRevoked(payload, user.tokensValidAfter)) {
+        return { ok: false, status: 401, message: 'Session expired. Please sign in again' };
+    }
+    if (user.status === 'suspended') {
+        return { ok: false, status: 403, message: 'Your account is suspended' };
+    }
+    if (!user.termsAccepted) {
+        return { ok: false, status: 403, message: 'TERMS_NOT_ACCEPTED', data: [{ email: user.email }] };
+    }
+    return { ok: true, user, payload };
+}
+
+/** Requires a valid access token for an active account. */
+export const authenticateToken = async (req: Request, res: Response, next: NextFunction) => {
+    const token = getBearerToken(req);
     if (!token) {
         return res.status(401).json({ success: false, message: 'No token provided', data: [] });
     }
 
-    try {
-        const decoded = jwt.verify(token, JWT_ACCESS_SECRET) as JwtPayload | string;
-        const payload = typeof decoded === 'string' ? JSON.parse(decoded) : decoded;
-        const userId = (payload as any)?.userId || (payload as any)?.sub;
-        if (!userId) {
-            return res.status(403).json({ success: false, message: 'Invalid token payload', data: [] });
-        }
-
-        // Try to get user from Redis cache first
-        const redis = getRedisClient();
-        const cacheKey = `user:${userId}`;
-        let user: any = null;
-
-        if (redis) {
-            try {
-                const cachedUser = await redis.get(cacheKey);
-                if (cachedUser) {
-                    user = JSON.parse(cachedUser);
-                }
-            } catch (redisErr) {
-                console.error('Redis get error:', redisErr);
-                // Continue without cache on Redis error
-            }
-        }
-
-        // If not in cache, fetch from database
-        if (!user) {
-            user = await User.findById(userId).lean();
-            if (!user) {
-                return res.status(401).json({ success: false, message: 'Account is deactivated or unauthorized', data: [] });
-            }
-
-            // Cache the user for 5 minutes if Redis is available
-            if (redis) {
-                try {
-                    await redis.setex(cacheKey, 300, JSON.stringify(user));
-                } catch (redisErr) {
-                    console.error('Redis set error:', redisErr);
-                    // Continue without caching on Redis error
-                }
-            }
-        }
-
-        // Check if terms are accepted - block access if not
-        if (!user.termsAccepted) {
-            return res.status(403).json({
-                success: false,
-                message: 'TERMS_NOT_ACCEPTED',
-                data: [{
-                    email: user.email
-                }]
-            });
-        }
-
-        (req as any).authUser = user; // attach full user for role checks
-        req.user = payload as JwtPayload;
-        next();
-    } catch (err) {
-        console.log('Token verification error:', err);
-        return res.status(403).json({ success: false, message: 'Invalid token', data: [] });
+    const result = await authenticate(token);
+    if (!result.ok) {
+        return res.status(result.status).json({ success: false, message: result.message, data: result.data ?? [] });
     }
+
+    req.authUser = result.user;
+    req.user = result.payload;
+    next();
 };
 
-export const authorizeRoles = (...roles: string[]) => {
+/**
+ * Identifies the caller when a valid token is present and otherwise continues as anonymous.
+ * Handlers behind it must treat a missing `req.authUser` as an untrusted public visitor.
+ */
+export const optionalAuth = async (req: Request, _res: Response, next: NextFunction) => {
+    const token = getBearerToken(req);
+    if (token) {
+        const result = await authenticate(token);
+        if (result.ok) {
+            req.authUser = result.user;
+            req.user = result.payload;
+        }
+    }
+    next();
+};
+
+export const authorizeRoles = (...roles: UserRole[]) => {
     return (req: Request, res: Response, next: NextFunction) => {
-        const authUser = (req as any).authUser;
-        if (!authUser || !roles.includes(authUser.role)) {
+        if (!req.authUser || !roles.includes(req.authUser.role)) {
             return res.status(403).json({ success: false, message: 'Forbidden', data: [] });
         }
         next();
     };
+};
+
+export const isSelfOrAdmin = (req: Request, userId: unknown): boolean =>
+    !!req.authUser && (req.authUser.role === 'admin' || String(req.authUser._id) === String(userId));
+
+/** Restricts a `/:userId` route to that user or an admin. Use after `authenticateToken`. */
+export const authorizeSelfOrAdmin = (req: Request, res: Response, next: NextFunction) => {
+    if (!isSelfOrAdmin(req, req.params.userId)) {
+        return res.status(403).json({ success: false, message: 'Forbidden', data: [] });
+    }
+    next();
+};
+
+/**
+ * Guards endpoints that take `userId` in the body and also serve guests. Guests may use any
+ * non-account identifier, but acting as a real account requires that account's token.
+ */
+export const authorizeBodyUserId = (req: Request, res: Response, next: NextFunction) => {
+    const userId = req.body?.userId;
+    if (userId !== undefined && typeof userId !== 'string') {
+        return res.status(400).json({ success: false, message: 'userId must be a string', data: [] });
+    }
+    if (userId && mongoose.isObjectIdOrHexString(userId) && !isSelfOrAdmin(req, userId)) {
+        return res.status(req.authUser ? 403 : 401).json({
+            success: false,
+            message: 'Sign in to use this account',
+            data: [],
+        });
+    }
+    next();
 };

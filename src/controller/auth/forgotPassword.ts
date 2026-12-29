@@ -1,20 +1,24 @@
 import { Request, Response } from 'express';
+import { validationResult } from 'express-validator';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import User from '../../model/user.model';
 import UserSecret from '../../model/userSecret.model';
 import { sendEmailViaBrevo } from '../../service/email/brevo';
+import { escapeHtml } from '../../utils/html';
 
 const RESET_TOKEN_TTL_MINUTES = 30;
 const MAX_RESET_ATTEMPTS = 3;
 const RESET_LOCKOUT_HOURS = 4;
 
 export const forgotPasswordController = async (req: Request, res: Response) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+        return res.status(400).json({ success: false, message: errors.array(), data: [] });
+    }
+
     try {
-        const { email } = req.body || {};
-        if (!email) {
-            return res.status(400).json({ success: false, message: 'EMAIL_REQUIRED', data: [] });
-        }
+        const { email } = req.body;
 
         const user = await User.findOne({ email }).lean();
         if (!user) {
@@ -52,10 +56,10 @@ export const forgotPasswordController = async (req: Request, res: Response) => {
         const resetUrl = `${appUrl}/reset-password?token=${encodeURIComponent(plainToken)}&uid=${user._id}`;
 
         await sendEmailViaBrevo({
-            toEmail: email,
+            toEmail: user.email,
             subject: 'Reset your password',
             htmlContent: `
-				<p>Hello ${user.username || ''},</p>
+				<p>Hello ${escapeHtml(user.username)},</p>
 				<p>You requested to reset your password. Click the link below to proceed (valid for ${RESET_TOKEN_TTL_MINUTES} minutes):</p>
 				<p><a href="${resetUrl}">Reset Password</a></p>
 				<p>If you did not request this, you can ignore this email.</p>

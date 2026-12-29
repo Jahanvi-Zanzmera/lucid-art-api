@@ -1,4 +1,4 @@
-import { check, body, query } from "express-validator";
+import { body } from "express-validator";
 
 
 export const validateSignUp = [
@@ -6,7 +6,6 @@ export const validateSignUp = [
         .optional() // Username is optional - only required for artists
         .isString().withMessage('username must be a string')
         .isLength({ min: 3, max: 32 }).withMessage('username must be 3-32 chars'),
-    // .matches(/^[a-zA-Z0-9_\.\\-]+$/).withMessage('username has invalid characters'),
 
     body('email')
         .exists({ checkFalsy: true }).withMessage('email is required')
@@ -25,7 +24,7 @@ export const validateSignUp = [
 
     body('role')
         .optional()
-        .isIn(['buyer', 'artist', 'admin']).withMessage('role must be buyer|artist|admin'),
+        .isIn(['buyer', 'artist']).withMessage('role must be buyer|artist'),
 ];
 
 export const validateUserCredentials = [

@@ -15,6 +15,8 @@ const UserSecretSchema = new Schema<IUserSecretDocument>({
     otpExpiresAt: { type: Date },
     otpAttempts: { type: Number, default: 0 },
     lastOtpSentAt: { type: Date },
+    otpWindowStartedAt: { type: Date },
+    otpSentInWindow: { type: Number, default: 0 },
     // Reset attempts rate limiting
     resetAttempts: { type: Number, default: 0 },
     lastResetSentAt: { type: Date },
