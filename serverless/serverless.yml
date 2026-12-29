@@ -1,0 +1,279 @@
+service: lucid-art-watermark
+
+custom:
+  s3:
+    bucketName: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+  provisionedMap:
+    dev: 0
+    prod: 1
+
+plugins:
+  - serverless-dotenv-plugin
+
+frameworkVersion: "3"
+
+useDotenv: true
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  stage: ${opt:stage, 'dev'}
+  region: ${opt:region, 'us-west-2'}
+  architecture: x86_64 # sharp binaries installed for x64 by scripts
+  logRetentionInDays: 14
+  environment:
+    BUCKET_NAME: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+    WATERMARK_BUCKET: ${env:WATERMARK_BUCKET, 'buck-lucid-ai'}
+    WATERMARK_PREFIX: ${env:WATERMARK_PREFIX, 'watermarked/'}
+    WATERMARK_LOGO_KEY: ${env:WATERMARK_LOGO_KEY, 'assets/logo.png'}
+    WATERMARK_TEXT: ${env:WATERMARK_TEXT, 'LUCID ART'}
+    REGION: ${env:REGION, 'us-west-2'}
+    MONGODB_URI: ${env:MONGODB_URI}
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - s3:GetObject
+            - s3:PutObject
+          Resource:
+            - "arn:aws:s3:::${env:BUCKET_NAME, 'buck-lucid-ai'}/*"
+            - "arn:aws:s3:::${env:WATERMARK_BUCKET, 'buck-lucid-ai'}/*"
+        - Effect: Allow
+          Action:
+            - s3:ListBucket
+          Resource:
+            - "arn:aws:s3:::${env:BUCKET_NAME, 'buck-lucid-ai'}"
+            - "arn:aws:s3:::${env:WATERMARK_BUCKET, 'buck-lucid-ai'}"
+
+functions:
+  # Image watermarking Lambda function
+  watermarkImage:
+    handler: dist/handlers/image-watermark.handler
+    memorySize: 1024  # 1GB for image processing
+    timeout: 900  # 15 minutes timeout for large images
+    provisionedConcurrency: ${self:custom.provisionedMap.${self:provider.stage}, 0}
+    layers:
+      # Sharp layer for image processing
+      - arn:aws:lambda:us-west-2:147845229256:layer:sharp-layer:2
+    events:
+      # Image file triggers (only for artworks/ prefix)
+      - s3:
+          bucket: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - prefix: artworks/
+            - suffix: .jpg
+      - s3:
+          bucket: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - prefix: artworks/
+            - suffix: .jpeg
+      - s3:
+          bucket: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - prefix: artworks/
+            - suffix: .png
+      - s3:
+          bucket: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - prefix: artworks/
+            - suffix: .bmp
+      - s3:
+          bucket: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - prefix: artworks/
+            - suffix: .tiff
+      - s3:
+          bucket: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - prefix: artworks/
+            - suffix: .tif
+      - s3:
+          bucket: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - prefix: artworks/
+            - suffix: .ico
+      - s3:
+          bucket: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - prefix: artworks/
+            - suffix: .svg
+      - s3:
+          bucket: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - prefix: artworks/
+            - suffix: .heic
+      - s3:
+          bucket: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - prefix: artworks/
+            - suffix: .heif
+      - s3:
+          bucket: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - prefix: artworks/
+            - suffix: .jfif
+      - s3:
+          bucket: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - prefix: artworks/
+            - suffix: .webp
+
+  # Video watermarking Lambda function
+  watermarkVideo:
+    handler: dist/handlers/video-watermark.handler
+    memorySize: 3008  # 3008MB (Lambda maximum)
+    timeout: 900  # 15 minutes (max) for video processing
+    layers:
+      - arn:aws:lambda:us-west-2:147845229256:layer:ffmpeg-layer:8
+    events:
+      # Video file triggers (only for artworks/ prefix)
+      - s3:
+          bucket: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - prefix: artworks/
+            - suffix: .mp4
+      - s3:
+          bucket: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - prefix: artworks/
+            - suffix: .mov
+      - s3:
+          bucket: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - prefix: artworks/
+            - suffix: .avi
+      - s3:
+          bucket: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - prefix: artworks/
+            - suffix: .mkv
+      - s3:
+          bucket: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - prefix: artworks/
+            - suffix: .webm
+      - s3:
+          bucket: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - prefix: artworks/
+            - suffix: .flv
+      - s3:
+          bucket: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - prefix: artworks/
+            - suffix: .wmv
+      - s3:
+          bucket: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - prefix: artworks/
+            - suffix: .m4v
+      - s3:
+          bucket: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - prefix: artworks/
+            - suffix: .3gp
+      - s3:
+          bucket: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - prefix: artworks/
+            - suffix: .ogv
+
+package:
+  individually: true
+  patterns:
+    # Include built code and production dependencies only
+    - "dist/**"
+    - "node_modules/**"
+
+    # CRITICAL: Exclude sharp native binaries - we use Lambda layer instead
+    # This saves ~20MB per platform
+    - "!node_modules/sharp/**"
+    - "!node_modules/@img/**"
+
+    # Exclude AWS SDK v2 if accidentally included (use v3 @aws-sdk instead)
+    - "!node_modules/aws-sdk/**"
+
+    # Slim node_modules by excluding non-runtime files
+    - "!node_modules/**/test/**"
+    - "!node_modules/**/tests/**"
+    - "!node_modules/**/doc/**"
+    - "!node_modules/**/docs/**"
+    - "!node_modules/**/example/**"
+    - "!node_modules/**/examples/**"
+    - "!node_modules/**/benchmark/**"
+    - "!node_modules/**/benchmarks/**"
+    - "!node_modules/**/.github/**"
+    - "!node_modules/**/.vscode/**"
+    - "!node_modules/**/*.md"
+    - "!node_modules/**/*.markdown"
+    - "!node_modules/**/*.map"
+    - "!node_modules/**/*.ts"
+    - "!node_modules/**/*.d.ts"
+    - "!node_modules/**/LICENSE*"
+    - "!node_modules/**/CHANGELOG*"
+    - "!node_modules/**/HISTORY*"
+    - "!node_modules/**/README*"
+    - "!node_modules/**/.npmignore"
+    - "!node_modules/**/.eslintrc*"
+    - "!node_modules/**/.prettierrc*"
+    - "!node_modules/**/tsconfig.json"
+    - "!node_modules/**/package-lock.json"
+    - "!node_modules/**/yarn.lock"
+
+    # Exclude source and workspace-only files
+    - "!src/**"
+    - "!.github/**"
+    - "!.vscode/**"
+    - "!tests/**"
+    - "!assets/**"
+    - "!scripts/**"
+    - "!*.md"
+    - "!*.mjs"
+    - "!tsconfig.json"
+    - "!jest.config.js"
+    - "!.env*"

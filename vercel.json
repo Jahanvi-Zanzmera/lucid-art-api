@@ -1,0 +1,22 @@
+{
+    "version": 2,
+    "rewrites": [
+        {
+            "source": "/api-docs",
+            "destination": "/api-docs"
+        },
+        {
+            "source": "/swagger.json",
+            "destination": "/swagger.json"
+        },
+        {
+            "source": "/(.*)",
+            "destination": "/api"
+        }
+    ],
+    "functions": {
+        "api/*": {
+            "maxDuration": 60
+        }
+    }
+}
