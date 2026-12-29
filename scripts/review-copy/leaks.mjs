@@ -26,9 +26,16 @@ function getFragments(file, text) {
     return fragments;
 }
 
-const isType = line => /^(import|export (interface|type)|\} from) /.test(line);
+/** Names and value types are part of the interface that stubs keep. Text in quotes never is. */
+const isInterface = line => !/['"`]/.test(line) && (
+    /^(export )?(default |const |interface |type )?\w+( extends \w+)?( = )?[{;]?$/.test(line)
+    || /^\w+\??: [\w.<>[\], |]+;$/.test(line)
+    || /^type \w+ = [\w[\] |]+;$/.test(line)
+    || /^\): [\w<>[\]]+ \{$/.test(line));
 
-export function findLeaks({ root, target, withheldFiles, retained, replacements }) {
+const isImport = line => /^(import |\} from )/.test(line);
+
+export function findLeaks({ root, target, withheldFiles, stubs, retained, replacements }) {
     const readRoot = file => readFileSync(path.join(root, file), 'utf8');
     // Text that the retained originals contain as well is not specific to withheld code
     const shared = normalize(retained.filter(file => /\.(ts|md|json|yml|mjs)$/.test(file)).map(readRoot).join('\n'));
@@ -40,8 +47,9 @@ export function findLeaks({ root, target, withheldFiles, retained, replacements 
     const leaks = [];
     for (const source of withheldFiles) {
         for (const fragment of getFragments(source, readRoot(source))) {
-            if (isType(fragment) || shared.includes(fragment)) continue;
+            if (isImport(fragment) || shared.includes(fragment)) continue;
             for (const [file, text] of copy) {
+                if (isInterface(fragment) && stubs.has(file.slice(2))) continue;
                 if (text.includes(fragment)) leaks.push(`${file} contains text of ${source}: ${fragment.slice(0, 100)}`);
             }
         }

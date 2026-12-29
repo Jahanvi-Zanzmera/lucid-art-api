@@ -95,7 +95,8 @@ function removeUnusedPackages(project) {
 }
 const removedPackages = [...removeUnusedPackages('.'), ...removeUnusedPackages('serverless')];
 
-const leaks = findLeaks({ root, target, withheldFiles: tracked.filter(isWithheld), retained, replacements });
+const privateTests = excluded.filter(file => file.includes('tests/') || file.startsWith('src/'));
+const leaks = findLeaks({ root, target, withheldFiles: tracked.filter(file => isWithheld(file) || file.startsWith('docs/private/') || privateTests.includes(file)), stubs, retained, replacements });
 if (leaks.length) {
     console.error(`Business logic found in the copy, nothing was committed:\n${leaks.join('\n')}`);
     process.exit(1);

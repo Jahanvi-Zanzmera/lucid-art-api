@@ -63,6 +63,8 @@ export const withoutComments = [
 /** Return types of stubs that would otherwise describe internal data. */
 export const opaqueReturns = {
     'BehavioralTracker.getUserBehavior': 'Promise<unknown>',
+    'ChatEngine.process': 'Promise<Record<string, unknown>>',
+    'SessionManager.getSession': 'Promise<{ history: unknown[] } & Record<string, unknown>>',
     'luciMessageService.getConversationHistory': 'Promise<unknown[]>',
 };
 
