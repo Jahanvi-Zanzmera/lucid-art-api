@@ -60,7 +60,6 @@ export function getArtworkQueue(): Queue<ArtworkCreationJobData, ArtworkCreation
         },
     });
 
-    console.log('✅ Artwork queue initialized');
     return artworkQueue;
 }
 
@@ -89,7 +88,6 @@ export async function queueArtworkCreation(
         }
     );
 
-    console.log(`✅ Artwork creation job queued: ${job.id} for artwork ${artworkId}`);
     return job;
 }
 
@@ -114,8 +112,6 @@ export function createArtworkWorker(): Worker<ArtworkCreationJobData, ArtworkCre
         QUEUE_NAME,
         async (job: Job<ArtworkCreationJobData, ArtworkCreationJobResult>) => {
             const { artworkId, s3Keys, artistId } = job.data;
-
-            console.log(`🔄 Processing artwork creation job: ${job.id} for artwork ${artworkId}`);
 
             try {
                 // Update job progress
@@ -146,8 +142,6 @@ export function createArtworkWorker(): Worker<ArtworkCreationJobData, ArtworkCre
 
                 await job.updateProgress(100);
 
-                console.log(`✅ Artwork creation completed: ${artworkId}`);
-
                 return {
                     success: true,
                     artworkId,
@@ -170,7 +164,6 @@ export function createArtworkWorker(): Worker<ArtworkCreationJobData, ArtworkCre
 
     // Handle worker events
     worker.on('completed', (job: any) => {
-        console.log(`✅ Job ${job.id} completed`);
     });
 
     worker.on('failed', (job: any, err: any) => {
@@ -181,7 +174,6 @@ export function createArtworkWorker(): Worker<ArtworkCreationJobData, ArtworkCre
         console.error('❌ Worker error:', err);
     });
 
-    console.log('✅ Artwork worker started');
     return worker;
 }
 
@@ -192,7 +184,6 @@ export async function closeArtworkQueue(): Promise<void> {
     if (artworkQueue) {
         await artworkQueue.close();
         artworkQueue = null;
-        console.log('✅ Artwork queue closed');
     }
 }
 

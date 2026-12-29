@@ -1,24 +1,25 @@
-/**
- * Artwork worker entrypoint
- * Runs BullMQ worker to process artwork creation asynchronously.
- */
-
 import 'dotenv/config';
+import mongoose from 'mongoose';
+import { requireEnv } from '../config/env';
 import { createArtworkWorker } from '../service/queue/artworkQueue';
 
-// Start worker
-const worker = createArtworkWorker();
+/** Runs the queue worker that creates artwork assets in the background. */
+async function startWorker(): Promise<void> {
+    await mongoose.connect(requireEnv('MONGODB_URI'));
+    const worker = createArtworkWorker();
+    console.info('Artwork worker started');
 
-// Graceful shutdown
-process.on('SIGTERM', async () => {
-    console.log('SIGTERM received, closing worker...');
-    await worker.close();
-    process.exit(0);
+    const shutdown = async (signal: string) => {
+        console.info(`${signal} received, closing worker`);
+        await worker.close();
+        await mongoose.disconnect();
+        process.exit(0);
+    };
+    process.on('SIGTERM', () => shutdown('SIGTERM'));
+    process.on('SIGINT', () => shutdown('SIGINT'));
+}
+
+startWorker().catch(error => {
+    console.error('Failed to start the artwork worker:', error);
+    process.exit(1);
 });
-
-process.on('SIGINT', async () => {
-    console.log('SIGINT received, closing worker...');
-    await worker.close();
-    process.exit(0);
-});
-
