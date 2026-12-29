@@ -96,4 +96,3 @@ export const signInUserController = async (req: Request, res: Response) => {
 
 export default signInUserController;
 
-

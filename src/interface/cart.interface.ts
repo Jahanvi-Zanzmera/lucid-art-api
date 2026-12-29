@@ -30,4 +30,3 @@ export interface ICart {
     updatedAt: Date;
 }
 
-

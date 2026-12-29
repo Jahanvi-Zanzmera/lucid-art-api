@@ -34,4 +34,3 @@ export const clearCartController = async (req: Request, res: Response) => {
 
 export default clearCartController;
 
-

@@ -80,4 +80,3 @@ router.get(DOWNLOAD_INVOICE, authenticateToken, authorizeRoles('artist'), asyncH
 
 export const data = router;
 
-

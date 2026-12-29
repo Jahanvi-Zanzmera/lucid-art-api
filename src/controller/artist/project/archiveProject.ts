@@ -53,4 +53,3 @@ export const archiveProjectController = async (req: Request, res: Response) => {
 
 export default archiveProjectController;
 
-

@@ -11,7 +11,6 @@ const LicenseAssignmentSchema = new Schema<ILicenseAssignmentDocument>({
     status: { type: String, enum: ['active', 'revoked', 'refunded'], default: 'active', required: true },
     selectedAssetIndex: { type: Number },
 
-
 }, {
     timestamps: true,
     toJSON: {

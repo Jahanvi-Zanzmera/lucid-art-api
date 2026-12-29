@@ -61,9 +61,7 @@ export const updateSingleAssetController = async (req: Request, res: Response) =
             // Invoke watermark Lambda for the new asset if it's an image
             if (newAsset.type === 'image' && newAsset.key) {
                 try {
-                    console.log(`[updateSingleAsset] Invoking watermark Lambda for asset at index ${assetIdx}`);
                     await invokeWatermarkLambda([newAsset.key]);
-                    console.log(`[updateSingleAsset] Watermark Lambda invoked successfully`);
                 } catch (lambdaError) {
                     console.error('[updateSingleAsset] Watermark Lambda error (non-blocking):', lambdaError);
                 }
@@ -108,8 +106,6 @@ export const updateSingleAssetController = async (req: Request, res: Response) =
 
         // Invalidate cache
         await invalidateArtworkCache(artworkId);
-
-        console.log(`[updateSingleAsset] Successfully updated asset ${assetIdx} in artwork ${artworkId}`);
 
         return res.status(200).json({
             success: true,

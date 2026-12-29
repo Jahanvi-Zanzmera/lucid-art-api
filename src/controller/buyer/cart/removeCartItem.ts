@@ -39,4 +39,3 @@ export const removeCartItemController = async (req: Request, res: Response) => {
 
 export default removeCartItemController;
 
-

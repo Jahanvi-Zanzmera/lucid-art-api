@@ -20,4 +20,3 @@ export const getCartController = async (req: Request, res: Response) => {
 
 export default getCartController;
 
-

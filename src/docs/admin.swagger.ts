@@ -227,7 +227,6 @@ export { };
  *         description: User not found
  */
 
-
 /**
  * @openapi
  * /api/admin/users:
@@ -315,6 +314,5 @@ export { };
  *                     totalPages:
  *                       type: integer
  */
-
 
 export { };

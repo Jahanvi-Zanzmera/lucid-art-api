@@ -68,4 +68,3 @@ const CartModel: Model<CartDocument> = mongoose.models.Cart || mongoose.model<Ca
 
 export default CartModel;
 
-

@@ -14,7 +14,6 @@ export const getCurrentUserController = async (req: Request, res: Response) => {
             return res.status(404).json({ success: false, message: 'User not found', data: [] });
         }
 
-
         return res.status(200).json({
             success: true,
             message: 'User fetched successfully',

@@ -1,6 +1,5 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
 
-
 // User Behavior Tracking for Luci AI personalization
 interface IUserBehavior {
   userId: string;

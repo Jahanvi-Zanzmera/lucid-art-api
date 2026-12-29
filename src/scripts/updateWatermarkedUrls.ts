@@ -34,7 +34,7 @@ const connectDB = async () => {
         }
 
         await mongoose.connect(mongoURI);
-        console.log('MongoDB connected successfully');
+        console.info('MongoDB connected successfully');
     } catch (error) {
         console.error('MongoDB connection error:', error);
         process.exit(1);
@@ -44,12 +44,12 @@ const connectDB = async () => {
 // Main function to update watermarked URLs
 const updateArtworkWatermarkedUrls = async () => {
     try {
-        console.log('='.repeat(60));
-        console.log('Watermarked URL Update Script');
-        console.log('='.repeat(60));
-        console.log(`Mode: ${dryRun ? 'DRY RUN (no changes will be made)' : 'LIVE'}`);
-        console.log(`Fix pre-signed URLs: ${fixPresigned ? 'YES' : 'NO'}`);
-        console.log('='.repeat(60));
+        console.info('='.repeat(60));
+        console.info('Watermarked URL Update Script');
+        console.info('='.repeat(60));
+        console.info(`Mode: ${dryRun ? 'DRY RUN (no changes will be made)' : 'LIVE'}`);
+        console.info(`Fix pre-signed URLs: ${fixPresigned ? 'YES' : 'NO'}`);
+        console.info('='.repeat(60));
 
         // Build query based on options
         let query: any = {
@@ -72,10 +72,10 @@ const updateArtworkWatermarkedUrls = async () => {
 
         const artworks = await Artwork.find(query);
 
-        console.log(`Found ${artworks.length} artworks to process`);
+        console.info(`Found ${artworks.length} artworks to process`);
 
         if (artworks.length === 0) {
-            console.log('No artworks need updating.');
+            console.info('No artworks need updating.');
             return;
         }
 
@@ -88,7 +88,7 @@ const updateArtworkWatermarkedUrls = async () => {
         const batchSize = 10;
         for (let i = 0; i < artworks.length; i += batchSize) {
             const batch = artworks.slice(i, i + batchSize);
-            console.log(`\nProcessing batch ${Math.floor(i / batchSize) + 1} of ${Math.ceil(artworks.length / batchSize)}`);
+            console.info(`\nProcessing batch ${Math.floor(i / batchSize) + 1} of ${Math.ceil(artworks.length / batchSize)}`);
 
             for (const artwork of batch) {
                 totalAssets += artwork.assets.length;
@@ -136,12 +136,12 @@ const updateArtworkWatermarkedUrls = async () => {
 
                 if (hasChanges) {
                     if (dryRun) {
-                        console.log(`  [DRY RUN] Would update artwork ${artwork.id}:`);
+                        console.info(`  [DRY RUN] Would update artwork ${artwork.id}:`);
                         if (updatedAssetCount > 0) {
-                            console.log(`    - ${updatedAssetCount} new watermarked URLs`);
+                            console.info(`    - ${updatedAssetCount} new watermarked URLs`);
                         }
                         if (presignedFixed > 0) {
-                            console.log(`    - ${presignedFixed} pre-signed URLs converted to base URLs`);
+                            console.info(`    - ${presignedFixed} pre-signed URLs converted to base URLs`);
                         }
                         updatedCount++;
                     } else {
@@ -154,12 +154,12 @@ const updateArtworkWatermarkedUrls = async () => {
 
                         if (result) {
                             updatedCount++;
-                            console.log(`  ✓ Updated artwork ${artwork.id}:`);
+                            console.info(`  ✓ Updated artwork ${artwork.id}:`);
                             if (updatedAssetCount > 0) {
-                                console.log(`    - ${updatedAssetCount} new watermarked URLs`);
+                                console.info(`    - ${updatedAssetCount} new watermarked URLs`);
                             }
                             if (presignedFixed > 0) {
-                                console.log(`    - ${presignedFixed} pre-signed URLs converted to base URLs`);
+                                console.info(`    - ${presignedFixed} pre-signed URLs converted to base URLs`);
                             }
 
                             // Verify the save
@@ -167,7 +167,7 @@ const updateArtworkWatermarkedUrls = async () => {
                             const verifiedCount = verifyArtwork?.assets?.filter((a: any) =>
                                 a.watermarkedUrl && !a.watermarkedUrl.includes('X-Amz-')
                             ).length || 0;
-                            console.log(`    Verified: ${verifiedCount} base URLs in database`);
+                            console.info(`    Verified: ${verifiedCount} base URLs in database`);
                         } else {
                             console.error(`  ✗ Failed to update artwork ${artwork.id}`);
                         }
@@ -176,31 +176,31 @@ const updateArtworkWatermarkedUrls = async () => {
             }
         }
 
-        console.log('\n' + '='.repeat(60));
-        console.log('Summary:');
-        console.log('='.repeat(60));
-        console.log(`Total artworks processed: ${artworks.length}`);
-        console.log(`Total assets processed: ${totalAssets}`);
-        console.log(`Artworks updated: ${updatedCount}`);
-        console.log(`New watermarked URLs added: ${totalUpdatedAssets}`);
+        console.info('\n' + '='.repeat(60));
+        console.info('Summary:');
+        console.info('='.repeat(60));
+        console.info(`Total artworks processed: ${artworks.length}`);
+        console.info(`Total assets processed: ${totalAssets}`);
+        console.info(`Artworks updated: ${updatedCount}`);
+        console.info(`New watermarked URLs added: ${totalUpdatedAssets}`);
         if (fixPresigned) {
-            console.log(`Pre-signed URLs converted to base URLs: ${presignedUrlsFixed}`);
+            console.info(`Pre-signed URLs converted to base URLs: ${presignedUrlsFixed}`);
         }
         if (dryRun) {
-            console.log('\n[DRY RUN] No changes were made. Run without --dry-run to apply changes.');
+            console.info('\n[DRY RUN] No changes were made. Run without --dry-run to apply changes.');
         }
     } catch (error) {
         console.error('Error updating watermarked URLs:', error);
     } finally {
         // Disconnect from MongoDB
         await mongoose.disconnect();
-        console.log('\nMongoDB disconnected');
+        console.info('\nMongoDB disconnected');
     }
 };
 
 // Run the script
 (async () => {
-    console.log('\nStarting watermarked URL update script...\n');
+    console.info('\nStarting watermarked URL update script...\n');
     await connectDB();
     await updateArtworkWatermarkedUrls();
 })();

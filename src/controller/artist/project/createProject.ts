@@ -33,14 +33,12 @@ export const createProjectController = async (req: Request, res: Response) => {
 
         if (coverImageS3Key) {
             // New method: Use S3 key (file already uploaded via presigned URL)
-            console.log(`Creating cover image asset from S3 key: ${coverImageS3Key}`);
             try {
                 const asset = await createAssetFromS3Key(
                     coverImageS3Key,
                     authUser._id.toString()
                 );
                 coverImageData = asset;
-                console.log(`Cover image asset created successfully from S3 key`);
             } catch (uploadError) {
                 console.error('Cover image S3 key error:', uploadError);
                 return res.status(500).json({
@@ -51,7 +49,6 @@ export const createProjectController = async (req: Request, res: Response) => {
             }
         } else if (coverImageFile) {
             // Legacy method: Upload file directly
-            console.log(`Starting S3 upload for project cover image: ${coverImageFile.originalname}`);
             try {
                 const uploadResult = await uploadSingleFileToS3(
                     coverImageFile,
@@ -69,7 +66,6 @@ export const createProjectController = async (req: Request, res: Response) => {
                     originalFilename: coverImageFile.originalname
                 };
 
-                console.log(`Cover image uploaded successfully: ${uploadResult.url}`);
             } catch (uploadError) {
                 console.error('Cover image upload error:', uploadError);
                 return res.status(500).json({

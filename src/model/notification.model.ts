@@ -33,4 +33,3 @@ const NotificationModel: Model<INotificationDocument> = mongoose.models.Notifica
 
 export default NotificationModel;
 
-

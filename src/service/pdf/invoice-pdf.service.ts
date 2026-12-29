@@ -3,13 +3,10 @@ import fs from 'fs';
 import axios from 'axios';
 import { InvoiceData } from './type';
 
-
 const COLOR_NIGHT_SKY = '#001032';
 const COLOR_TANGERINE = '#FC4015';
 const COLOR_GRAY = '#666666';
 const COLOR_LIGHT_GRAY = '#999999';
-
-
 
 function formatCurrency(amount: number, currency: string) {
     return new Intl.NumberFormat('en-US', {
@@ -95,7 +92,6 @@ export function generateInvoicePDF(
                 .stroke();
 
             y += 24;
-
 
             const leftCol = 50;
             const rightCol = 320;

@@ -193,7 +193,6 @@ export const getArtworkDetailsController = async (req: Request, res: Response) =
 
                                 // Invalidate cache to reflect the update
                                 invalidateArtworkCache(artworkId).catch(() => { });
-                                console.log(`✓ Background: Updated watermarked URLs for artwork ${artworkId}`);
                             }
                         } catch (error) {
                             // Silently fail - this is a background task

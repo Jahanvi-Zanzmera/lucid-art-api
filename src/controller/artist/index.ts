@@ -32,7 +32,6 @@ export const reqDeleteProjectController = deleteProjectController;
 export const reqArchiveProjectController = archiveProjectController;
 export const reqUnarchiveProjectController = unarchiveProjectController;
 
-
 // License customization requests
 import { createLicenseCustomizationRequestController } from '../common/licenseCustomization/createLicenseCustomizationRequest';
 import { listMyLicenseCustomizationRequestsController } from '../common/licenseCustomization/listMyLicenseCustomizationRequests';
@@ -47,5 +46,4 @@ export const reqGetSalesHistoryController = getSalesHistoryController;
 // Invoice download controller
 import { downloadInvoiceController } from './order/downloadInvoice';
 export const reqDownloadInvoiceController = downloadInvoiceController;
-
 

@@ -60,4 +60,3 @@ export interface UpdateLicenseCustomizationStatusBody {
     currentLicenseId?: string;
 }
 
-

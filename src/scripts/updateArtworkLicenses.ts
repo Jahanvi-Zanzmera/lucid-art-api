@@ -48,7 +48,7 @@ const connectDB = async () => {
         }
 
         await mongoose.connect(mongoURI);
-        console.log('MongoDB connected successfully');
+        console.info('MongoDB connected successfully');
     } catch (error) {
         console.error('MongoDB connection error:', error);
         process.exit(1);
@@ -58,41 +58,41 @@ const connectDB = async () => {
 // Main function to update artwork licenses
 const updateArtworkLicenses = async () => {
     try {
-        console.log('='.repeat(60));
-        console.log('Artwork License Update Script');
-        console.log('='.repeat(60));
-        console.log(`Mode: ${dryRun ? 'DRY RUN (no changes will be made)' : 'LIVE'}`);
-        console.log('='.repeat(60));
-        console.log(`License IDs to set: ${LICENSE_IDS.join(', ')}`);
-        console.log(`License Types to set: ${LICENSE_TYPES.join(', ')}`);
-        console.log('='.repeat(60));
+        console.info('='.repeat(60));
+        console.info('Artwork License Update Script');
+        console.info('='.repeat(60));
+        console.info(`Mode: ${dryRun ? 'DRY RUN (no changes will be made)' : 'LIVE'}`);
+        console.info('='.repeat(60));
+        console.info(`License IDs to set: ${LICENSE_IDS.join(', ')}`);
+        console.info(`License Types to set: ${LICENSE_TYPES.join(', ')}`);
+        console.info('='.repeat(60));
 
         // Get count of all artworks
         const totalArtworks = await Artwork.countDocuments();
-        console.log(`\nFound ${totalArtworks} artworks to update`);
+        console.info(`\nFound ${totalArtworks} artworks to update`);
 
         if (totalArtworks === 0) {
-            console.log('No artworks found in database.');
+            console.info('No artworks found in database.');
             return;
         }
 
         if (dryRun) {
             // In dry run, show sample of what would be updated
             const sampleArtworks = await Artwork.find().select('_id title license licenseTypes').limit(5).lean();
-            console.log(`\nSample of artworks that would be updated (showing first 5):`);
+            console.info(`\nSample of artworks that would be updated (showing first 5):`);
             for (const artwork of sampleArtworks) {
                 const currentLicenseIds = Array.isArray(artwork.license) ? artwork.license.map((id: any) => id.toString()) : [];
                 const currentLicenseTypes = artwork.licenseTypes || [];
-                console.log(`  [DRY RUN] Would update "${artwork.title}" (ID: ${artwork._id}):`);
-                console.log(`    - license: ${JSON.stringify(currentLicenseIds)} → ${JSON.stringify(LICENSE_IDS)}`);
-                console.log(`    - licenseTypes: ${JSON.stringify(currentLicenseTypes)} → ${JSON.stringify(LICENSE_TYPES)}`);
+                console.info(`  [DRY RUN] Would update "${artwork.title}" (ID: ${artwork._id}):`);
+                console.info(`    - license: ${JSON.stringify(currentLicenseIds)} → ${JSON.stringify(LICENSE_IDS)}`);
+                console.info(`    - licenseTypes: ${JSON.stringify(currentLicenseTypes)} → ${JSON.stringify(LICENSE_TYPES)}`);
             }
             if (totalArtworks > 5) {
-                console.log(`  ... and ${totalArtworks - 5} more artworks`);
+                console.info(`  ... and ${totalArtworks - 5} more artworks`);
             }
         } else {
             // Update ALL artworks using updateMany for better performance
-            console.log('\nUpdating all artworks...');
+            console.info('\nUpdating all artworks...');
             const result = await Artwork.updateMany(
                 {}, // Empty filter = update all documents
                 {
@@ -103,25 +103,25 @@ const updateArtworkLicenses = async () => {
                 }
             );
 
-            console.log(`\n✓ Successfully updated ${result.modifiedCount} out of ${result.matchedCount} artworks`);
+            console.info(`\n✓ Successfully updated ${result.modifiedCount} out of ${result.matchedCount} artworks`);
 
             // Verify the update
             const verifyCount = await Artwork.countDocuments({
                 license: { $size: LICENSE_IDS.length },
                 licenseTypes: { $size: LICENSE_TYPES.length }
             });
-            console.log(`✓ Verification: ${verifyCount} artworks now have the correct license fields`);
+            console.info(`✓ Verification: ${verifyCount} artworks now have the correct license fields`);
         }
 
-        console.log('\n' + '='.repeat(60));
-        console.log('Summary:');
-        console.log('='.repeat(60));
-        console.log(`Total artworks in database: ${totalArtworks}`);
+        console.info('\n' + '='.repeat(60));
+        console.info('Summary:');
+        console.info('='.repeat(60));
+        console.info(`Total artworks in database: ${totalArtworks}`);
         if (!dryRun) {
-            console.log(`Artworks updated: ${totalArtworks}`);
+            console.info(`Artworks updated: ${totalArtworks}`);
         }
         if (dryRun) {
-            console.log('\n[DRY RUN] No changes were made. Run without --dry-run to apply changes.');
+            console.info('\n[DRY RUN] No changes were made. Run without --dry-run to apply changes.');
         }
     } catch (error) {
         console.error('Error updating artwork licenses:', error);
@@ -129,13 +129,13 @@ const updateArtworkLicenses = async () => {
     } finally {
         // Disconnect from MongoDB
         await mongoose.disconnect();
-        console.log('\nMongoDB disconnected');
+        console.info('\nMongoDB disconnected');
     }
 };
 
 // Run the script
 (async () => {
-    console.log('\nStarting artwork license update script...\n');
+    console.info('\nStarting artwork license update script...\n');
     await connectDB();
     await updateArtworkLicenses();
 })();

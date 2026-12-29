@@ -50,4 +50,3 @@ export const updateCartItemController = async (req: Request, res: Response) => {
 
 export default updateCartItemController;
 
-

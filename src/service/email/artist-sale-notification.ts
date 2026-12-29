@@ -11,7 +11,6 @@ import { IPayment } from '../../interface/payment.interface';
  */
 export async function sendArtistSaleNotificationEmail(payment: IPayment) {
     try {
-        console.log(`📧 Preparing artist sale notification email for payment ${payment.id}`);
 
         // Get artist details
         const artist: any = await UserModel.findById(payment.artistId).lean();
@@ -109,8 +108,6 @@ export async function sendArtistSaleNotificationEmail(payment: IPayment) {
             subject: `🎉 Your Artwork "${artwork.title}" Has Been Sold!`,
             htmlContent,
         });
-
-        console.log(`✅ Artist sale notification email sent to ${artist.email}`);
 
     } catch (error) {
         console.error(`❌ Failed to send artist sale notification email for payment ${payment.id}:`, error);

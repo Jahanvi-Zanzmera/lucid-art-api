@@ -122,4 +122,3 @@ export const updateLicenseCustomizationRequestStatusController = async (req: Req
     }
 };
 
-

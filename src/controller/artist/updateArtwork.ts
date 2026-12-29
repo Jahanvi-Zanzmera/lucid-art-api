@@ -151,7 +151,6 @@ export const updateArtworkController = async (req: Request, res: Response) => {
                     .map((idx: any) => parseInt(String(idx), 10))
                     .filter((idx: number) => !isNaN(idx) && idx >= 0)
                     .sort((a: number, b: number) => b - a); // Sort descending for safe removal
-                console.log(`[updateArtwork] Parsed removedAssetIndices:`, removedAssetIndices);
             } catch (e) {
                 console.error('Error parsing removedAssetIndices:', e);
                 removedAssetIndices = [];
@@ -234,17 +233,14 @@ export const updateArtworkController = async (req: Request, res: Response) => {
 
                 if (useS3Keys) {
                     // New method: Create assets from S3 keys (files already uploaded via presigned URLs)
-                    console.log(`Creating assets from S3 keys for artwork ${artworkId}`);
                     const keysArray = Array.isArray(s3Keys) ? s3Keys : [s3Keys];
                     newAssets = await createAssetsFromS3Keys(
                         keysArray,
                         authUser._id.toString(),
                         artworkId
                     );
-                    console.log(`Created ${newAssets.length} assets from S3 keys`);
                 } else {
                     // Legacy method: Upload files directly
-                    console.log(`Starting S3 upload for artwork ${artworkId} with ${files.length} new files`);
 
                     // Upload new files to S3
                     const uploadTimeout = 300000; // 5 minutes
@@ -260,8 +256,6 @@ export const updateArtworkController = async (req: Request, res: Response) => {
                             setTimeout(() => reject(new Error('Upload timeout - files too large or slow connection')), uploadTimeout)
                         )
                     ]) as any[];
-
-                    console.log(`S3 upload completed for artwork ${artworkId}`);
 
                     // Get new assets
                     newAssets = uploadResults.map(result => result.asset);
@@ -281,7 +275,6 @@ export const updateArtworkController = async (req: Request, res: Response) => {
                     // Remove assets at specified indices (remove from end to start to maintain indices)
                     for (const indexToRemove of removedAssetIndices) {
                         if (indexToRemove >= 0 && indexToRemove < finalAssets.length) {
-                            console.log(`[updateArtwork] Removing asset at index ${indexToRemove}`);
                             finalAssets.splice(indexToRemove, 1);
                         }
                     }
@@ -321,7 +314,6 @@ export const updateArtworkController = async (req: Request, res: Response) => {
                     .map(asset => asset.key);
 
                 if (keysToWatermark.length > 0) {
-                    console.log(`Invoking watermark Lambda for ${keysToWatermark.length} new assets`);
                     // Don't await - let it run in background
                     invokeWatermarkLambda(keysToWatermark).catch(err => {
                         console.error('Background watermark Lambda invocation failed:', err);
@@ -337,9 +329,7 @@ export const updateArtworkController = async (req: Request, res: Response) => {
                     if (updatedCount > hadWatermarksBefore) {
                         finalAssets = assetsWithWatermarks;
                         update.assets = finalAssets;
-                        console.log(`✓ Updated ${updatedCount - hadWatermarksBefore} new watermarked URLs (total: ${updatedCount})`);
                     } else {
-                        console.log(`No new watermarked URLs available yet (${updatedCount} total)`);
                     }
                 } catch (watermarkUpdateError) {
                     console.error('Non-critical error updating watermarked URLs:', watermarkUpdateError);
@@ -360,13 +350,11 @@ export const updateArtworkController = async (req: Request, res: Response) => {
 
         // Handle asset removal when no new files are being uploaded
         if (removedAssetIndices.length > 0 && !useFiles && !useS3Keys) {
-            console.log(`[updateArtwork] Processing asset removal only (no new files)`);
             let finalAssets = [...(existingArtwork.assets || [])];
 
             // Remove assets at specified indices (remove from end to start to maintain indices)
             for (const indexToRemove of removedAssetIndices) {
                 if (indexToRemove >= 0 && indexToRemove < finalAssets.length) {
-                    console.log(`[updateArtwork] Removing asset at index ${indexToRemove}`);
                     finalAssets.splice(indexToRemove, 1);
                 }
             }
@@ -391,7 +379,6 @@ export const updateArtworkController = async (req: Request, res: Response) => {
             }
 
             update.assets = finalAssets;
-            console.log(`[updateArtwork] Final assets count after removal: ${finalAssets.length}`);
         }
 
         // Check if projectId is being changed
@@ -423,7 +410,6 @@ export const updateArtworkController = async (req: Request, res: Response) => {
                             { $pull: { artworkIds: new Types.ObjectId(artworkId) } }
                         )
                     );
-                    console.log(`Removing artwork ${artworkId} from old project ${oldProjectId}`);
                 }
 
                 // Add artwork to new project if one is specified
@@ -434,7 +420,6 @@ export const updateArtworkController = async (req: Request, res: Response) => {
                             { $addToSet: { artworkIds: new Types.ObjectId(artworkId) } }
                         )
                     );
-                    console.log(`Adding artwork ${artworkId} to new project ${newProjectId}`);
                 }
 
                 if (updatePromises.length > 0) {

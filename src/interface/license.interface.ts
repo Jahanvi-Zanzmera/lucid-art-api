@@ -95,4 +95,3 @@ export interface UpdateLicenseConfigRequest {
     modificationAllowed?: boolean;
 }
 
-

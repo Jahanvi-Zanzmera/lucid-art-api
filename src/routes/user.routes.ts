@@ -15,7 +15,6 @@ import { UPDATE_PROFILE, CHANGE_PASSWORD, GET_CURRENT_USER, GET_USER_BY_ID, GET_
 import { authenticateToken, optionalAuth } from "../middleware/utils/authMiddleware";
 import { asyncHandler } from "../middleware/errorHandler";
 
-
 // Notification routes
 router.get(GET_USER_NOTIFICATIONS, authenticateToken, asyncHandler(reqGetUserNotificationsController));
 router.patch(MARK_NOTIFICATION_AS_READ, authenticateToken, asyncHandler(reqMarkNotificationAsReadController));
@@ -35,9 +34,5 @@ router.get(GET_CURRENT_USER, authenticateToken, asyncHandler(reqGetCurrentUserCo
 router.get(GET_USER_BY_ID, optionalAuth, asyncHandler(reqGetUserByIdController));
 router.put(UPDATE_PROFILE, authenticateToken, validateUpdateProfile, asyncHandler(reqUpdateProfileController));
 router.post(CHANGE_PASSWORD, authenticateToken, validateChangePassword, asyncHandler(reqChangePasswordController));
-
-
-
-
 
 export const data = router;

@@ -91,7 +91,6 @@ function getS3Client(): S3Client {
     });
 
     // Log configuration for debugging
-    console.log(`✅ S3 Client initialized - Region: ${envRegion}, ForcePathStyle: false`);
 
     return cachedS3Client;
 }
@@ -199,8 +198,6 @@ export async function generatePartPresignedUrl(
             throw new Error(`Invalid partNumber provided: ${partNumber}`);
         }
 
-        console.log(`🔍 Generating presigned URL - Bucket: ${bucketName}, Key: ${key}, Part: ${partNumber}, UploadId: ${uploadId.substring(0, 20)}...`);
-
         const command = new UploadPartCommand({
             Bucket: bucketName,
             Key: key,
@@ -216,7 +213,6 @@ export async function generatePartPresignedUrl(
         });
 
         // Debug: Log the generated URL format
-        console.log(`🔍 Generated presigned URL for part ${partNumber}:`, url);
 
         // Always use REGION env var (not client config region) to ensure consistency
         // Force us-west-2 to prevent any wrong regions
@@ -225,8 +221,6 @@ export async function generatePartPresignedUrl(
             console.warn(`⚠️ REGION is '${requiredRegion}', forcing to us-west-2`);
             requiredRegion = 'us-west-2';
         }
-
-        console.log(`🔍 Bucket: ${bucketName}, Required Region: ${requiredRegion}, Client Region: ${s3Client.config.region}, Key: ${key}`);
 
         // Fix URL if it has wrong region
         let finalUrl = url;
@@ -237,7 +231,6 @@ export async function generatePartPresignedUrl(
             console.warn(`⚠️ Detected us-east-1 in presigned URL for part ${partNumber}, fixing to us-west-2...`);
             console.warn(`   Original URL: ${finalUrl}`);
             finalUrl = finalUrl.replace(/us-east-1/g, 'us-west-2');
-            console.log(`   Fixed URL: ${finalUrl}`);
         }
 
         const correctRegionalPattern = `${bucketName}.s3.${requiredRegion}.amazonaws.com`;
@@ -266,7 +259,6 @@ export async function generatePartPresignedUrl(
             // Convert to correct virtual-hosted-style URL
             finalUrl = `https://${correctRegionalPattern}${pathAfterBucket}${queryString}`;
 
-            console.log(`   Fixed URL: ${finalUrl}`);
         }
 
         // Validate final URL format
@@ -376,7 +368,6 @@ export async function completeMultipartUpload(options: {
             console.warn('⚠️ Detected us-east-1 in completeMultipartUpload Location, fixing to us-west-2...');
             console.warn(`   Original URL: ${finalUrl}`);
             finalUrl = finalUrl.replace(/us-east-1/g, 'us-west-2');
-            console.log(`   Fixed URL: ${finalUrl}`);
         }
 
         // Also fix if it's not using the correct regional pattern
@@ -387,7 +378,6 @@ export async function completeMultipartUpload(options: {
 
             // Reconstruct with correct region
             finalUrl = `https://${correctRegionalPattern}/${keyFromPath}`;
-            console.log(`   Reconstructed URL with correct region: ${finalUrl}`);
         }
 
         return {

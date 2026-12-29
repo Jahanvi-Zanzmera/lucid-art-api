@@ -225,17 +225,14 @@ export const createArtworkController = async (req: Request, res: Response) => {
 
             if (useS3Keys) {
                 // New method: Create assets from S3 keys (files already uploaded via presigned URLs)
-                console.log(`Creating assets from S3 keys for artwork ${artwork.id}`);
                 const keysArray = Array.isArray(s3Keys) ? s3Keys : [s3Keys];
                 assets = await createAssetsFromS3Keys(
                     keysArray,
                     authUser._id.toString(),
                     (artwork._id as Types.ObjectId).toString()
                 );
-                console.log(`Created ${assets.length} assets from S3 keys`);
             } else {
                 // Legacy method: Upload files directly
-                console.log(`Starting S3 upload for artwork ${artwork.id} with ${files.length} files`);
 
                 // Set a timeout for the entire upload process
                 const uploadTimeout = 300000; // 5 minutes
@@ -253,14 +250,11 @@ export const createArtworkController = async (req: Request, res: Response) => {
                     )
                 ]) as any[];
 
-                console.log(`S3 upload completed for artwork ${artwork.id}`);
-
                 // Update artwork with asset information
                 assets = uploadResults.map(result => result.asset);
             }
 
             // Prepare assets for watermarking by Lambda function
-            console.log(`Setting up watermarking for ${assets.length} assets`);
             const updatedAssets = await checkAndUpdateWatermarkedImages(assets);
 
             // Save the artwork with the assets (watermarks will be created asynchronously by Lambda)
@@ -280,8 +274,6 @@ export const createArtworkController = async (req: Request, res: Response) => {
             artwork.assets = updatedAssets;
             artwork.primaryAssetIndex = 0;
 
-            console.log(`Artwork ${artwork.id} saved successfully with ${updatedAssets.filter(a => a.watermarkedKey).length} assets prepared for watermarking`);
-
             // Trigger Lambda to watermark the uploaded assets
             // This is done asynchronously so it doesn't block the response
             const keysToWatermark = updatedAssets
@@ -289,7 +281,6 @@ export const createArtworkController = async (req: Request, res: Response) => {
                 .map(asset => asset.key);
 
             if (keysToWatermark.length > 0) {
-                console.log(`Invoking watermark Lambda for ${keysToWatermark.length} assets`);
                 // Don't await - let it run in background
                 invokeWatermarkLambda(keysToWatermark).catch(err => {
                     console.error('Background watermark Lambda invocation failed:', err);
@@ -325,9 +316,7 @@ export const createArtworkController = async (req: Request, res: Response) => {
                     }));
 
                     // Log what we're about to save
-                    console.log(`Saving ${assetsToSave.length} assets with ${updatedCount} watermarked URLs:`);
                     assetsToSave.forEach((asset, idx) => {
-                        console.log(`  Asset ${idx}: key=${asset.key}, watermarkedKey=${asset.watermarkedKey}, watermarkedUrl=${asset.watermarkedUrl ? 'EXISTS' : 'MISSING'}`);
                     });
 
                     // Use findByIdAndUpdate with $set to ensure MongoDB properly updates the nested array
@@ -340,24 +329,20 @@ export const createArtworkController = async (req: Request, res: Response) => {
                     if (updatedArtwork) {
                         // Update the local artwork object for the response
                         artwork.assets = assetsWithWatermarks;
-                        console.log(`✓ Successfully updated ${updatedCount - hadWatermarksBefore} new watermarked URLs in database (total: ${updatedCount})`);
 
                         // Verify the save by checking the database
                         const verifyArtwork = await Artwork.findById(artwork._id).lean();
                         const verifiedCount = verifyArtwork?.assets?.filter((a: any) => a.watermarkedUrl).length || 0;
-                        console.log(`✓ Verified: ${verifiedCount} watermarked URLs in database`);
 
                         // Log the actual saved URLs for debugging
                         verifyArtwork?.assets?.forEach((asset: any, idx: number) => {
                             if (asset.watermarkedUrl) {
-                                console.log(`  Verified Asset ${idx}: watermarkedUrl exists (length: ${asset.watermarkedUrl.length})`);
                             }
                         });
                     } else {
                         console.error('Failed to update artwork with watermarked URLs');
                     }
                 } else {
-                    console.log(`No new watermarked URLs available yet (${updatedCount} total)`);
                 }
             } catch (watermarkUpdateError) {
                 console.error('Non-critical error updating watermarked URLs:', watermarkUpdateError);
@@ -371,7 +356,6 @@ export const createArtworkController = async (req: Request, res: Response) => {
                         { _id: projectId, artistId: authUser._id },
                         { $addToSet: { artworkIds: artwork._id } }
                     );
-                    console.log(`Added artwork ${artwork._id} to project ${projectId}`);
                 } catch (projectUpdateError) {
                     console.error('Non-critical error adding artwork to project:', projectUpdateError);
                     // Non-critical error - artwork was created successfully, just log the error
@@ -400,7 +384,6 @@ export const createArtworkController = async (req: Request, res: Response) => {
             // If S3 upload fails, delete the artwork document
             try {
                 await Artwork.findByIdAndDelete(artwork.id);
-                console.log(`Cleaned up artwork ${artwork.id} after upload failure`);
             } catch (cleanupError) {
                 console.error('Error cleaning up artwork:', cleanupError);
             }

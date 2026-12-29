@@ -3,7 +3,6 @@ import { IUser, UserRole, UserStatus, SocialLinks, PayoutDetails } from '@interf
 
 interface IUserDocument extends Omit<IUser, 'id'>, Document { }
 
-
 const PayoutDetailsSchema = new Schema<PayoutDetails>({
     stripeAccountId: { type: String }
 }, { _id: false, id: false });
@@ -59,5 +58,4 @@ UserSchema.index({ username: 'text', email: 'text', bio: 'text' }, { name: 'user
 const UserModel: Model<IUserDocument> = mongoose.models.User || mongoose.model<IUserDocument>('User', UserSchema);
 
 export default UserModel;
-
 

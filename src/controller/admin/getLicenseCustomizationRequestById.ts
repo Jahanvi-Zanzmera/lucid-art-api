@@ -40,4 +40,3 @@ export const getLicenseCustomizationRequestByIdController = async (req: Request,
     }
 };
 
-

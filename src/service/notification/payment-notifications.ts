@@ -10,7 +10,6 @@ import { Types } from 'mongoose';
  */
 export async function createBuyerPurchaseNotification(payment: IPayment) {
     try {
-        console.log(`🔔 Creating buyer purchase notification for payment ${payment.id}`);
 
         // Get artwork details for the notification
         const artwork = await ArtworkModel.findById(payment.artworkId).lean();
@@ -50,7 +49,6 @@ export async function createBuyerPurchaseNotification(payment: IPayment) {
         });
 
         await notification.save();
-        console.log(`✅ Buyer purchase notification created for user ${payment.buyerId}`);
 
     } catch (error) {
         console.error(`❌ Failed to create buyer purchase notification for payment ${payment.id}:`, error);
@@ -63,7 +61,6 @@ export async function createBuyerPurchaseNotification(payment: IPayment) {
  */
 export async function createArtistSaleNotification(payment: IPayment) {
     try {
-        console.log(`🔔 Creating artist sale notification for payment ${payment.id}`);
 
         // Get artwork details for the notification
         const artwork = await ArtworkModel.findById(payment.artworkId).lean();
@@ -100,7 +97,6 @@ export async function createArtistSaleNotification(payment: IPayment) {
         });
 
         await notification.save();
-        console.log(`✅ Artist sale notification created for user ${payment.artistId}`);
 
     } catch (error) {
         console.error(`❌ Failed to create artist sale notification for payment ${payment.id}:`, error);

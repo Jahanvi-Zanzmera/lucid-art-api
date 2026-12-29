@@ -4,7 +4,6 @@ import License from '../../model/license.model';
 import { renameIdDeep } from '../../service/renameId';
 import { CreateLicenseConfigRequest } from '../../interface/license.interface';
 
-
 // Create new license configuration
 export const createLicenseConfigController = async (req: Request, res: Response): Promise<void> => {
     try {
@@ -43,7 +42,6 @@ export const createLicenseConfigController = async (req: Request, res: Response)
             modificationAllowed = false
         }: CreateLicenseConfigRequest = req.body;
 
-
         // Check if configuration name already exists
         // const existingConfiguration = await License.findOne({
         //     licenseType,
@@ -57,7 +55,6 @@ export const createLicenseConfigController = async (req: Request, res: Response)
         //     });
         //     return;
         // }
-
 
         // Create the license configuration
         const newLicense = new License({

@@ -25,10 +25,7 @@ export async function sendEmailViaBrevo(params: SendEmailParams): Promise<void> 
         throw new Error('BREVO_API_KEY not configured');
     }
 
-    console.log(`📧 [Brevo] API Key loaded: ${apiKey.substring(0, 10)}...`);
-
     const fromEmail = process.env.EMAIL_FROM || 'noreply@lucidart.com';
-    console.log(`📧 [Brevo] From email: ${fromEmail}`);
 
     const body: any = {
         sender: { email: fromEmail },
@@ -39,13 +36,7 @@ export async function sendEmailViaBrevo(params: SendEmailParams): Promise<void> 
 
     if (params.attachment && params.attachment.length > 0) {
         body.attachment = params.attachment;
-        console.log(`📎 [Brevo] Including ${params.attachment.length} attachment(s):`,
-            params.attachment.map(a => ({ name: a.name, size: a.content.length, type: a.contentType }))
-        );
     }
-
-    console.log(`📧 [Brevo] Sending email to: ${params.toEmail}`);
-    console.log(`📧 [Brevo] Subject: ${params.subject}`);
 
     try {
         const response = await axios.post(BREVO_API_BASE, body, {
@@ -54,12 +45,6 @@ export async function sendEmailViaBrevo(params: SendEmailParams): Promise<void> 
                 'api-key': apiKey,
             },
             timeout: 60000,
-        });
-
-        console.log(`✅ [Brevo] Email sent successfully to ${params.toEmail}`);
-        console.log(`✅ [Brevo] Response:`, {
-            status: response.status,
-            messageId: response.data?.messageId,
         });
 
     } catch (err: any) {

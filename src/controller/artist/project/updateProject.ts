@@ -84,13 +84,11 @@ export const updateProjectController = async (req: Request, res: Response) => {
             // New method: Use S3 key (file already uploaded via presigned URL)
             coverImagePromise = (async () => {
                 try {
-                    console.log(`Creating cover image asset from S3 key: ${coverImageS3Key}`);
                     const asset = await createAssetFromS3Key(
                         coverImageS3Key,
                         authUser._id.toString()
                     );
                     update.coverImage = asset;
-                    console.log(`Cover image asset created successfully from S3 key`);
                 } catch (uploadError) {
                     console.error('Cover image S3 key error:', uploadError);
                     throw new Error('Failed to create cover image from S3 key');

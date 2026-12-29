@@ -167,5 +167,3 @@ export const bulkUpdateArtworksController = asyncHandler(async (req: Request, re
     }
 });
 
-
-

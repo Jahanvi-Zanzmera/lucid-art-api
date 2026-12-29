@@ -47,7 +47,6 @@ import { deleteEmailTemplateController } from './deleteEmailTemplate';
 import { sendSystemAnnouncementController } from './sendSystemAnnouncement';
 import { getNotificationHistoryController } from './getNotificationHistory';
 
-
 export const reqCreateQuestionnaireQuestionController = createQuestionnaireQuestionController;
 export const reqUpdateQuestionnaireQuestionController = updateQuestionnaireQuestionController;
 export const reqDeleteQuestionnaireQuestionController = deleteQuestionnaireQuestionController;

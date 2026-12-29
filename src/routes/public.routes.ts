@@ -21,4 +21,3 @@ router.get(
 
 export const data = router;
 
-

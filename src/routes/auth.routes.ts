@@ -5,7 +5,6 @@ const router = express.Router();
 // controller
 import { reqSignUpUserController, reqSignInUserConteroller, reqRefreshTokenController, reqForgotPasswordController, reqResetPasswordController, reqSendOTPController, reqResendOTPController, reqVerifyOTPController, reqAcceptTermsController, reqSetSessionController, reqClearSessionController } from "../controller/auth/index";
 
-
 // validation
 import { validateSignUp, validateUserCredentials, validateRefreshToken, validateForgotPassword, validateResetPassword, validateSendOTP, validateResendOTP, validateVerifyOTP, validateAcceptTerms } from "../middleware/validation/auth.validation";
 
@@ -13,11 +12,8 @@ import { validateSignUp, validateUserCredentials, validateRefreshToken, validate
 import { authLimiter, emailLimiter } from "../middleware/security";
 import { asyncHandler } from "../middleware/errorHandler";
 
-
 // routes
 import { SIGNUP, SIGNIN, REFRESH_TOKEN, FORGOT_PASSWORD, RESET_PASSWORD, SEND_OTP, RESEND_OTP, VERIFY_OTP, ACCEPT_TERMS, SET_SESSION, CLEAR_SESSION } from "./endpoints";
-
-
 
 router.use(authLimiter);
 

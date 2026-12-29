@@ -21,22 +21,17 @@ if (isVercel) {
   // Production: Use Vercel's built-in FFmpeg binaries
   ffmpegBinaryPath = '/opt/bin/ffmpeg';
   ffprobeBinaryPath = '/opt/bin/ffprobe';
-  console.log('[FFmpeg] Using Vercel/Lambda built-in binaries');
 } else {
   // Local development: Use npm packages
   const ffmpegInstaller = require('@ffmpeg-installer/ffmpeg');
   const ffprobeInstaller = require('@ffprobe-installer/ffprobe');
   ffmpegBinaryPath = ffmpegInstaller.path;
   ffprobeBinaryPath = ffprobeInstaller.path;
-  console.log('[FFmpeg] Using npm package binaries for local development');
 }
 
 // Set ffmpeg paths
 ffmpeg.setFfmpegPath(ffmpegBinaryPath);
 ffmpeg.setFfprobePath(ffprobeBinaryPath);
-
-console.log(`[FFmpeg] FFmpeg path: ${ffmpegBinaryPath}`);
-console.log(`[FFmpeg] FFprobe path: ${ffprobeBinaryPath}`);
 
 // Initialize AWS Rekognition
 const rekognition = new AWS.Rekognition({
@@ -44,7 +39,6 @@ const rekognition = new AWS.Rekognition({
   secretAccessKey: process.env.AWS__SECRET__KEY,
   region: process.env.REGION || 'us-west-2',
 });
-
 
 /**
  * Get image description using AWS Rekognition
@@ -56,8 +50,6 @@ export async function getImageDescription(imageBuffer: Buffer): Promise<string> 
     if (!imageBuffer || imageBuffer.length === 0) {
       throw new Error('Invalid or empty image buffer');
     }
-
-    console.log(`[AWS Rekognition] Processing image, size: ${imageBuffer.length} bytes`);
 
     const imageParams = {
       Image: {
@@ -75,7 +67,6 @@ export async function getImageDescription(imageBuffer: Buffer): Promise<string> 
 
     const labelsResponse = await rekognition.detectLabels(labelsParams).promise();
     const labels = labelsResponse.Labels || [];
-    console.log(`[AWS Rekognition] Detected ${labels.length} labels`);
 
     // Detect text in the image
     const textResponse = await rekognition.detectText(imageParams).promise();
@@ -351,9 +342,6 @@ export async function analyzeImageFromUrl(imageUrl: string): Promise<string> {
  * Analyzes video content frame by frame and provides comprehensive description
  */
 export async function getVideoDescription(videoBuffer: Buffer): Promise<string> {
-  console.log('\n========================================');
-  console.log('🎬 [AWS REKOGNITION VIDEO] Starting video analysis...');
-  console.log('========================================');
 
   try {
     // Validate video buffer
@@ -363,13 +351,10 @@ export async function getVideoDescription(videoBuffer: Buffer): Promise<string> 
     }
 
     const videoSizeMB = (videoBuffer.length / (1024 * 1024)).toFixed(2);
-    console.log(`📊 [Video Analysis] Video buffer size: ${videoBuffer.length} bytes (${videoSizeMB} MB)`);
-    console.log(`📊 [Video Analysis] Buffer type: ${typeof videoBuffer}`);
     console.log(`📊 [Video Analysis] Is Buffer: ${Buffer.isBuffer(videoBuffer)}`);
 
     // Detect video format
     const format = detectVideoFormat(videoBuffer);
-    console.log(`📹 [Video Analysis] Detected format: ${format}`);
 
     // For video analysis, we need to use S3 bucket as Rekognition Video doesn't support direct buffer
     // However, for chatbot use case, we'll analyze first frame + sample frames from the video
@@ -381,14 +366,8 @@ export async function getVideoDescription(videoBuffer: Buffer): Promise<string> 
     // 3. Poll for completion
     // 4. Retrieve results
 
-    console.log('🔄 [Video Analysis] Analyzing video frames...');
-
     // For now, we'll analyze video as a series of frames
     const description = await analyzeVideoFrames(videoBuffer);
-
-    console.log('✅ [Video Analysis] Video analysis completed successfully');
-    console.log(`📝 [Video Analysis] Description length: ${description.length} characters`);
-    console.log('========================================\n');
 
     return description;
 
@@ -417,26 +396,19 @@ export async function getVideoDescription(videoBuffer: Buffer): Promise<string> 
  * Automatically extracts first frame and analyzes it with AWS Rekognition
  */
 async function analyzeVideoFrames(videoBuffer: Buffer): Promise<string> {
-  console.log('  📊 [analyzeVideoFrames] Starting automatic frame extraction and analysis...');
 
   try {
     // Get video metadata
     const videoSizeMB = (videoBuffer.length / (1024 * 1024)).toFixed(2);
-    console.log(`  📏 [analyzeVideoFrames] Video size: ${videoSizeMB} MB`);
 
     // Detect video format
     const videoFormat = detectVideoFormat(videoBuffer);
-    console.log(`  🎞️ [analyzeVideoFrames] Video format: ${videoFormat}`);
 
     // Extract first frame from video
-    console.log('  🎬 [analyzeVideoFrames] Extracting first frame from video...');
     const frameBuffer = await extractFirstFrame(videoBuffer);
-    console.log(`  ✅ [analyzeVideoFrames] Frame extracted successfully, size: ${frameBuffer.length} bytes`);
 
     // Analyze the extracted frame with AWS Rekognition
-    console.log('  🔍 [analyzeVideoFrames] Analyzing frame with AWS Rekognition...');
     const frameAnalysis = await getImageDescription(frameBuffer);
-    console.log('  ✅ [analyzeVideoFrames] Frame analysis completed');
 
     // Parse and clean the frame analysis
     const cleanedAnalysis = cleanImageAnalysisForVideo(frameAnalysis);
@@ -450,9 +422,6 @@ async function analyzeVideoFrames(videoBuffer: Buffer): Promise<string> {
     description += `  • **Status:** Successfully analyzed\n\n`;
 
     description += cleanedAnalysis;
-
-    console.log('  ✅ [analyzeVideoFrames] Description built successfully');
-    console.log('  📄 [analyzeVideoFrames] Description length:', description.length);
 
     return description;
   } catch (error: any) {
@@ -468,7 +437,6 @@ async function analyzeVideoFrames(videoBuffer: Buffer): Promise<string> {
  * Removes unnecessary headers and formatting
  */
 function cleanImageAnalysisForVideo(imageAnalysis: string): string {
-  console.log('  🧹 [cleanImageAnalysisForVideo] Cleaning image analysis output...');
 
   let cleaned = imageAnalysis;
 
@@ -486,8 +454,6 @@ function cleanImageAnalysisForVideo(imageAnalysis: string): string {
   // Remove note about first frame analysis
   cleaned = cleaned.replace(/\*\*💡 Note:\*\*[^\n]*\n/g, '');
 
-  console.log('  ✅ [cleanImageAnalysisForVideo] Cleaning completed');
-
   return cleaned.trim();
 }
 
@@ -496,20 +462,15 @@ function cleanImageAnalysisForVideo(imageAnalysis: string): string {
  */
 async function extractFirstFrame(videoBuffer: Buffer): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    console.log('    🎥 [extractFirstFrame] Creating temporary files...');
 
     // Create temporary files
     const tempDir = os.tmpdir();
     const tempVideoPath = path.join(tempDir, `video_${Date.now()}.mp4`);
     const tempFramePath = path.join(tempDir, `frame_${Date.now()}.jpg`);
 
-    console.log(`    📁 [extractFirstFrame] Temp video: ${tempVideoPath}`);
-    console.log(`    📁 [extractFirstFrame] Temp frame: ${tempFramePath}`);
-
     try {
       // Write video buffer to temp file
       fs.writeFileSync(tempVideoPath, videoBuffer);
-      console.log('    ✅ [extractFirstFrame] Video written to temp file');
 
       // Extract first frame using ffmpeg
       ffmpeg(tempVideoPath)
@@ -520,17 +481,14 @@ async function extractFirstFrame(videoBuffer: Buffer): Promise<Buffer> {
           size: '1920x1080'
         })
         .on('end', () => {
-          console.log('    ✅ [extractFirstFrame] Frame extraction completed');
 
           // Read the extracted frame
           const frameBuffer = fs.readFileSync(tempFramePath);
-          console.log(`    ✅ [extractFirstFrame] Frame buffer size: ${frameBuffer.length} bytes`);
 
           // Cleanup temp files
           try {
             fs.unlinkSync(tempVideoPath);
             fs.unlinkSync(tempFramePath);
-            console.log('    🗑️ [extractFirstFrame] Temp files cleaned up');
           } catch (cleanupError) {
             console.warn('    ⚠️ [extractFirstFrame] Failed to cleanup temp files:', cleanupError);
           }
@@ -570,71 +528,55 @@ async function extractFirstFrame(videoBuffer: Buffer): Promise<Buffer> {
  * Detect video format from buffer header
  */
 function detectVideoFormat(buffer: Buffer): string {
-  console.log('  🔍 [detectVideoFormat] Detecting video format from buffer...');
-  console.log(`  📦 [detectVideoFormat] Buffer length: ${buffer.length} bytes`);
 
   // Check file signature (magic bytes)
   if (buffer.length < 12) {
-    console.log('  ⚠️ [detectVideoFormat] Buffer too small (< 12 bytes), returning Unknown');
     return 'Unknown';
   }
 
   // Log first 12 bytes for debugging
   const headerHex = buffer.slice(0, 12).toString('hex');
   const headerString = buffer.slice(0, 12).toString('binary');
-  console.log(`  🔢 [detectVideoFormat] Header (hex): ${headerHex}`);
   console.log(`  🔤 [detectVideoFormat] Header (string): ${headerString.replace(/[^\x20-\x7E]/g, '.')}`);
 
   // MP4/MOV (ftyp signature)
   const ftypCheck = buffer.slice(4, 8).toString();
-  console.log(`  🔍 [detectVideoFormat] Checking ftyp signature: "${ftypCheck}"`);
 
   if (ftypCheck === 'ftyp') {
     const brand = buffer.slice(8, 12).toString();
-    console.log(`  ✅ [detectVideoFormat] Found ftyp! Brand: "${brand}"`);
 
     if (brand.includes('mp4')) {
-      console.log('  🎬 [detectVideoFormat] Format detected: MP4');
       return 'MP4';
     }
     if (brand.includes('qt') || brand.includes('mov')) {
-      console.log('  🎬 [detectVideoFormat] Format detected: QuickTime MOV');
       return 'QuickTime MOV';
     }
     if (brand.includes('isom')) {
-      console.log('  🎬 [detectVideoFormat] Format detected: MP4 (isom)');
       return 'MP4';
     }
-    console.log('  🎬 [detectVideoFormat] Format detected: MP4/MOV (generic)');
     return 'MP4/MOV';
   }
 
   // AVI (RIFF signature)
   const riffCheck = buffer.slice(0, 4).toString();
   const aviCheck = buffer.slice(8, 12).toString();
-  console.log(`  🔍 [detectVideoFormat] Checking RIFF: "${riffCheck}", AVI: "${aviCheck}"`);
 
   if (riffCheck === 'RIFF' && aviCheck === 'AVI ') {
-    console.log('  🎬 [detectVideoFormat] Format detected: AVI');
     return 'AVI';
   }
 
   // WebM (EBML signature)
   if (buffer[0] === 0x1A && buffer[1] === 0x45 && buffer[2] === 0xDF && buffer[3] === 0xA3) {
-    console.log('  🎬 [detectVideoFormat] Format detected: WebM');
     return 'WebM';
   }
 
   // MKV (EBML signature)
   const mkvCheck = buffer.slice(0, 4).toString('hex');
-  console.log(`  🔍 [detectVideoFormat] Checking MKV signature: ${mkvCheck}`);
 
   if (mkvCheck === '1a45dfa3') {
-    console.log('  🎬 [detectVideoFormat] Format detected: Matroska (MKV)');
     return 'Matroska (MKV)';
   }
 
-  console.log('  ⚠️ [detectVideoFormat] Format unknown, using generic "Video File"');
   return 'Video File';
 }
 
@@ -642,8 +584,6 @@ function detectVideoFormat(buffer: Buffer): string {
  * Analyze video from URL
  */
 export async function analyzeVideoFromUrl(videoUrl: string): Promise<string> {
-  console.log('\n🌐 [Video URL Analysis] Starting video download from URL...');
-  console.log(`🔗 [Video URL Analysis] URL: ${videoUrl}`);
 
   try {
     const videoBuffer = await downloadPublicUrl(videoUrl, { maxBytes: MAX_VIDEO_DOWNLOAD_BYTES, timeoutMs: 60_000 });
@@ -684,7 +624,6 @@ export async function startVideoAnalysisJob(s3Bucket: string, s3Key: string): Pr
     };
 
     const response = await rekognition.startLabelDetection(params).promise();
-    console.log('[AWS Rekognition] Video analysis job started:', response.JobId);
 
     return response.JobId || '';
   } catch (error: any) {

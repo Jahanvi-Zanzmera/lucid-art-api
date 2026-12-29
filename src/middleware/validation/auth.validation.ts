@@ -1,6 +1,5 @@
 import { body } from "express-validator";
 
-
 export const validateSignUp = [
     body('username')
         .optional() // Username is optional - only required for artists
@@ -97,7 +96,4 @@ export const validateAcceptTerms = [
         .isEmail().withMessage('email must be valid')
         .normalizeEmail(),
 ];
-
-
-
 

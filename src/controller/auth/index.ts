@@ -7,7 +7,6 @@ import { sendOTPController, resendOTPController, verifyOTPController } from "./v
 import { setSessionController, clearSessionController } from "./session";
 import acceptTermsController from "./acceptTerms";
 
-
 export const reqSignUpUserController = signUpUserController;
 export const reqSignInUserConteroller = signInUserController;
 export const reqRefreshTokenController = refreshTokenController;

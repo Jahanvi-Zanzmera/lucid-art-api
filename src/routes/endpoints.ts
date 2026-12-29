@@ -69,7 +69,6 @@ export const UNARCHIVE_PROJECT = '/projects/:projectId/unarchive';
 export const UPDATE_ARTIST_PROFILE = '/profile';
 export const GET_SALES_HISTORY = '/sales/history';
 
-
 // questionnaire management (admin only)
 export const CREATE_QUESTIONNAIRE_QUESTION = '/questionnaire/questions';
 export const UPDATE_QUESTIONNAIRE_QUESTION = '/questionnaire/questions/:questionId';

@@ -74,10 +74,6 @@ QuestionnaireQuestionSchema.index({ category: 1 });
 QuestionnaireQuestionSchema.index({ order: 1 });
 QuestionnaireQuestionSchema.index({ isActive: 1 });
 
-
-
 const QuestionnaireQuestionModel: Model<IQuestionnaireQuestionDocument> = mongoose.models.QuestionnaireQuestion || mongoose.model<IQuestionnaireQuestionDocument>('QuestionnaireQuestion', QuestionnaireQuestionSchema);
-
-
 
 export { QuestionnaireQuestionModel };

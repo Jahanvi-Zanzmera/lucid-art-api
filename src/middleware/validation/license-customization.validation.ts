@@ -167,4 +167,3 @@ export const adminUpdateLicenseCustomizationStatusValidation = [
         .withMessage('Admin notes must be under 2000 characters')
 ];
 
-

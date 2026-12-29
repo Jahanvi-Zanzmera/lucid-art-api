@@ -275,12 +275,9 @@ export const sendArtworkStatusChangeNotification = async (
                 htmlContent: emailContent
             });
 
-            console.log(`Artwork status change email sent to ${email} for ${statusChangeInfo.artworkCount} artwork(s)`);
         } else {
-            console.log(`Email notification skipped for ${email} - user has disabled ${emailCategory} email notifications`);
         }
 
-        console.log(`Artwork status change notification sent to ${email} for ${statusChangeInfo.artworkCount} artwork(s)`);
     } catch (error) {
         console.error(`Failed to send artwork status change notification to artist ${artistId}:`, error);
         // Don't throw error to avoid breaking the main flow
@@ -313,5 +310,4 @@ export const sendBulkArtworkStatusChangeNotifications = async (
     // Execute all notifications in parallel, but don't fail if one fails
     await Promise.allSettled(promises);
 };
-
 

@@ -128,7 +128,6 @@ router.post(CREATE_QUESTIONNAIRE_QUESTION, authenticateToken, authorizeRoles('ad
 router.put(UPDATE_QUESTIONNAIRE_QUESTION, authenticateToken, authorizeRoles('admin'), validateUpdateQuestionnaireQuestion, asyncHandler(reqUpdateQuestionnaireQuestionController));
 router.delete(DELETE_QUESTIONNAIRE_QUESTION, authenticateToken, authorizeRoles('admin'), asyncHandler(reqDeleteQuestionnaireQuestionController));
 
-
 router.post(APPROVE_ARTIST, authenticateToken, authorizeRoles('admin'), asyncHandler(approveArtistController));
 router.post(SUSPEND_ARTIST, authenticateToken, authorizeRoles('admin'), asyncHandler(suspendArtistController));
 router.get(LIST_USERS, authenticateToken, authorizeRoles('admin'), validateListUsers, asyncHandler(reqListUsersController));

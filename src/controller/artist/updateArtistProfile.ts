@@ -182,7 +182,6 @@ export const updateArtistProfileController = async (req: Request, res: Response)
             // Validate avatar file type
             const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
             if (!allowedTypes.includes(avatarFile.mimetype)) {
-                console.log('Invalid avatar file type:', avatarFile.mimetype);
                 return res.status(400).json({
                     success: false,
                     message: 'Invalid avatar file type. Only JPEG, PNG, and WebP images are allowed.',
@@ -193,7 +192,6 @@ export const updateArtistProfileController = async (req: Request, res: Response)
             // Validate avatar file size (5MB limit)
             const maxAvatarSize = 5 * 1024 * 1024; // 5MB
             if (avatarFile.size > maxAvatarSize) {
-                console.log('Avatar file too large:', avatarFile.size, 'bytes');
                 return res.status(400).json({
                     success: false,
                     message: 'Avatar file size too large. Maximum 5MB allowed.',
@@ -207,7 +205,6 @@ export const updateArtistProfileController = async (req: Request, res: Response)
                     userId,
                     'avatars'
                 );
-
 
                 updateData.avtarUrl = uploadResult.url;
                 updateData.avatar = {

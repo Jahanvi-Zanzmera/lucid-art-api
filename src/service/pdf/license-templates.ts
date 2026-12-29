@@ -52,7 +52,6 @@ Claim authorship or ownership of the Work.
 Register the Work as a trademark or logo.
 Resell or sublicense the Work as a standalone file.
 
-
 5. Warranties & Representations
 Artist represents and warrants that the Work is original, owned by Artist, and free of third-party claims.
 6. Indemnification
@@ -61,7 +60,6 @@ Each party agrees to defend, indemnify, and hold harmless the others and Lucid A
 Lucid AI may terminate upon breach. Upon termination or expiration, all exclusive rights revert to Artist.
 8. Governing Law
 This Agreement is governed by the laws of Michigan, USA.
-
 
 `;
 
@@ -76,13 +74,11 @@ Advertising, social-media campaigns, and brand marketing.
 Product packaging and corporate communications.
 Digital, print, or broadcast media.
 
-
 2. Restrictions
 Licensee shall not:
 Use the Work as part of a trademark, logo, or service mark.
 Resell, sublicense, or distribute the Work as a standalone file or template.
 Use the Work in AI training systems, NFTs, or generative AI applications.
-
 
 3. Modifications
 Licensee may crop, resize, or adjust colors for integration, provided the Work's integrity and attribution remain intact.
@@ -110,7 +106,6 @@ Artist grants Licensee a worldwide, perpetual, non-exclusive right to use the Wo
 Publication in newspapers, magazines, blogs, or educational materials.
 Inclusion in documentaries or journalistic features.
 
-
 2. Attribution
 Licensee shall credit the Artist as follows:
  "© {{ArtistName}} / Lucid AI"
@@ -118,15 +113,11 @@ Licensee shall credit the Artist as follows:
 Licensee shall not:
 Use the Work for commercial advertising or product endorsement.
 
-
 Alter the Work beyond minimal cropping or resizing.
-
 
 Use the Work in NFTs, AI models, or blockchain products.
 
-
 Display the Work in defamatory or misleading contexts.
-
 
 4. Ownership
 Artist retains all copyrights and moral rights.
@@ -134,7 +125,6 @@ Artist retains all copyrights and moral rights.
 Licensee agrees to indemnify and hold harmless Artist and Lucid AI from any claims resulting from misuse.
 6. Governing Law
 Governed by the laws of Michigan, USA.
-
 
 `;
 

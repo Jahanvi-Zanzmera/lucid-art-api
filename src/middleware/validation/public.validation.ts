@@ -27,4 +27,3 @@ export const validatePublicArtists = [
     query('location').optional().isString().isLength({ max: 200 }),
 ];
 
-

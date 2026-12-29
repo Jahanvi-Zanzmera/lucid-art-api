@@ -66,4 +66,3 @@ export const getArtworkByIdController = async (req: Request, res: Response) => {
 
 export default getArtworkByIdController;
 
-

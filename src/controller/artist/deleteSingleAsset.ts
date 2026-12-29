@@ -67,9 +67,6 @@ export const deleteSingleAssetController = async (req: Request, res: Response) =
         // Invalidate cache
         await invalidateArtworkCache(artworkId);
 
-        console.log(`[deleteSingleAsset] Successfully deleted asset ${assetIdx} from artwork ${artworkId}`);
-        console.log(`[deleteSingleAsset] Remaining assets: ${existingArtwork.assets.length}`);
-
         return res.status(200).json({
             success: true,
             message: 'Asset deleted successfully',

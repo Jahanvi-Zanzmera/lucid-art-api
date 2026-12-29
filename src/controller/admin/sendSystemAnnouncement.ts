@@ -93,7 +93,6 @@ export const sendSystemAnnouncementController = asyncHandler(async (req: Request
                     );
 
                     if (!shouldSendEmail) {
-                        console.log(`Email notification skipped for ${user.email} - user has disabled systemUpdates email notifications`);
                         return;
                     }
 
@@ -138,7 +137,6 @@ export const sendSystemAnnouncementController = asyncHandler(async (req: Request
                 );
 
                 if (!shouldSendEmail) {
-                    console.log(`Email notification skipped for ${user.email} - user has disabled systemUpdates email notifications`);
                     return;
                 }
 

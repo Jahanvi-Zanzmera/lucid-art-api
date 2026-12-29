@@ -1,6 +1,5 @@
 import { check, body, query } from "express-validator";
 
-
 export const validateUpdateProfile = [
     body('username')
         .optional()

@@ -16,7 +16,6 @@ import { GET_ARTWORK_DETAILS, GET_STATISTICS } from "./endpoints";
 
 const router = express.Router();
 
-
 router.get(
     GET_ARTWORK_DETAILS,
     optionalAuth,

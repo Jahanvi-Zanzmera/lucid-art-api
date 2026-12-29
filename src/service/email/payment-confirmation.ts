@@ -6,22 +6,9 @@ import { IPayment } from '../../interface/payment.interface';
 
 export async function sendPaymentConfirmationEmail(payment: IPayment) {
     try {
-        console.log(`📧 [sendPaymentConfirmationEmail] Starting for payment ${payment.id}`);
 
         // We skip generating the ZIP for email purposes since we won't attach it
-        console.log(`📦 [sendPaymentConfirmationEmail] Generating order files (Invoice + License PDF)...`);
         const files = await generateOrderFiles(payment, { skipZip: true });
-
-        console.log(`✅ [sendPaymentConfirmationEmail] Files generated successfully`);
-        console.log(`📦 [sendPaymentConfirmationEmail] Files info:`, {
-            buyerEmail: files.buyerEmail,
-            buyerName: files.buyerName,
-            artworkTitle: files.artworkTitle,
-            invoiceFileName: files.invoiceFileName,
-            licenseFileName: files.licenseFileName,
-            invoiceSize: files.invoiceBuffer.length,
-            licenseSize: files.licenseBuffer.length,
-        });
 
         if (!files.buyerEmail) {
             console.warn(`⚠️ [sendPaymentConfirmationEmail] No buyer email found for payment ${payment.id}, skipping email.`);
@@ -61,7 +48,6 @@ export async function sendPaymentConfirmationEmail(payment: IPayment) {
             }
         ];
 
-        console.log(`📧 [sendPaymentConfirmationEmail] Sending email via Brevo to ${files.buyerEmail}...`);
         await sendEmailViaBrevo({
             toEmail: files.buyerEmail,
             toName: files.buyerName,
@@ -69,8 +55,6 @@ export async function sendPaymentConfirmationEmail(payment: IPayment) {
             htmlContent,
             attachment: attachments
         });
-
-        console.log(`✅ [sendPaymentConfirmationEmail] Email sent successfully to ${files.buyerEmail} for payment ${payment.id}`);
 
     } catch (error: any) {
         console.error(`❌ [sendPaymentConfirmationEmail] Failed for payment ${payment.id}:`, {

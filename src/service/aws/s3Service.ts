@@ -59,7 +59,6 @@ function getLambdaClient(): AWS.Lambda {
  */
 export async function invokeWatermarkLambda(keys: string[], bucketName?: string, waitForResult: boolean = false): Promise<{ success: boolean; error?: string; result?: any }> {
     if (!keys || keys.length === 0) {
-        console.log('[WATERMARK] No keys provided, skipping Lambda invocation');
         return { success: true };
     }
 
@@ -73,22 +72,18 @@ export async function invokeWatermarkLambda(keys: string[], bucketName?: string,
     // Filter out keys that are already watermarked or in assets folder
     const keysToWatermark = keys.filter(key => {
         if (key.startsWith(WATERMARK_PREFIX)) {
-            console.log(`[WATERMARK] Skipping already watermarked key: ${key}`);
             return false;
         }
         if (key.startsWith('assets/')) {
-            console.log(`[WATERMARK] Skipping assets folder key: ${key}`);
             return false;
         }
         return true;
     });
 
     if (keysToWatermark.length === 0) {
-        console.log('[WATERMARK] No valid keys to watermark after filtering');
         return { success: true };
     }
 
-    console.log(`[WATERMARK] Invoking Lambda for ${keysToWatermark.length} keys:`);
     keysToWatermark.forEach(key => console.log(`  - ${key}`));
 
     // Create S3 event payload that mimics an actual S3 trigger
@@ -116,8 +111,6 @@ export async function invokeWatermarkLambda(keys: string[], bucketName?: string,
 
     try {
         const lambdaName = WATERMARK_LAMBDA_NAME;
-        console.log(`[WATERMARK] Lambda function name: ${lambdaName}`);
-        console.log(`[WATERMARK] Invocation type: ${waitForResult ? 'RequestResponse (sync)' : 'Event (async)'}`);
 
         const lambda = getLambdaClient();
 
@@ -128,12 +121,7 @@ export async function invokeWatermarkLambda(keys: string[], bucketName?: string,
             Payload: JSON.stringify(s3Event),
         };
 
-        console.log(`[WATERMARK] Invoking Lambda: ${lambdaName}`);
-        console.log(`[WATERMARK] Payload keys: ${keysToWatermark.join(', ')}`);
-
         const result = await lambda.invoke(params).promise();
-
-        console.log(`[WATERMARK] Lambda response status: ${result.StatusCode}`);
 
         if (result.FunctionError) {
             console.error(`[WATERMARK] ✗ Lambda function error: ${result.FunctionError}`);
@@ -145,17 +133,13 @@ export async function invokeWatermarkLambda(keys: string[], bucketName?: string,
         // For async invocation, StatusCode 202 means accepted
         // For sync invocation, StatusCode 200 means success
         if (result.StatusCode === 202) {
-            console.log(`[WATERMARK] ✓ Lambda invoked successfully (async). Watermarking will happen in background.`);
             return { success: true };
         } else if (result.StatusCode === 200) {
             const payload = result.Payload ? JSON.parse(result.Payload.toString()) : null;
-            console.log(`[WATERMARK] ✓ Lambda completed successfully (sync).`);
             if (payload) {
-                console.log(`[WATERMARK] Result:`, JSON.stringify(payload, null, 2));
             }
             return { success: true, result: payload };
         } else {
-            console.log(`[WATERMARK] Lambda invocation returned unexpected status: ${result.StatusCode}`);
             return { success: false, error: `Unexpected status code: ${result.StatusCode}` };
         }
     } catch (error: any) {
@@ -183,7 +167,6 @@ export async function invokeWatermarkLambda(keys: string[], bucketName?: string,
  * @returns Result of the Lambda invocation
  */
 export async function testWatermarkLambda(key: string): Promise<{ success: boolean; error?: string; result?: any }> {
-    console.log(`[WATERMARK TEST] Testing Lambda invocation for key: ${key}`);
     return invokeWatermarkLambda([key], undefined, true); // waitForResult = true
 }
 
@@ -658,14 +641,8 @@ async function getS3(): Promise<AWS.S3> {
 
     // Create new client with correct region and settings
     cachedS3Client = createS3Client(envRegion);
-    console.log(`✅ S3 Client created with region: ${envRegion} (from REGION env var)`);
-    console.log(`   Configuration: s3ForcePathStyle=false, useAccelerateEndpoint=false`);
     return cachedS3Client;
 }
-
-
-
-
 
 // Test AWS credentials on startup
 async function testAWSCredentials() {
@@ -688,9 +665,6 @@ async function testAWSCredentials() {
     }
 
     try {
-        console.log('Testing AWS S3 connection...');
-        console.log(`   Region: ${region}`);
-        console.log(`   Bucket: ${process.env.BUCKET_NAME}`);
 
         const bucketName = process.env.BUCKET_NAME;
         if (!bucketName) {
@@ -702,8 +676,6 @@ async function testAWSCredentials() {
 
         const s3Client = await getS3();
         await s3Client.headBucket({ Bucket: bucketName }).promise();
-        console.log('✅ AWS S3 credentials verified successfully');
-        console.log(`✅ S3 Client configured with region: ${s3Client.config.region}`);
     } catch (error) {
         console.error('❌ AWS S3 credentials test failed:', error);
         console.error('Please check your AWS credentials in the .env file');
@@ -715,7 +687,6 @@ async function testAWSCredentials() {
 setTimeout(() => {
     testAWSCredentials();
 }, 100);
-
 
 /**
  * Upload a single file to S3 and return asset information
@@ -770,7 +741,6 @@ export async function uploadFileToS3(params: UploadFileParams): Promise<UploadRe
 
         // Add progress tracking
         upload.on('httpUploadProgress', (progress) => {
-            console.log(`Upload progress for ${file.originalname}: ${Math.round((progress.loaded / progress.total) * 100)}%`);
         });
 
         const result = await upload.promise();
@@ -839,7 +809,6 @@ export async function uploadMultipleFilesToS3(
     artistId: string,
     artworkId?: string
 ): Promise<UploadResult[]> {
-    console.log(`Starting upload of ${files.length} files for artist ${artistId}`);
 
     // Process files in batches to avoid overwhelming the server
     const batchSize = 3; // Upload 3 files at a time
@@ -860,7 +829,6 @@ export async function uploadMultipleFilesToS3(
             console.log(`Completed batch ${Math.floor(i / batchSize) + 1}`);
         }
 
-        console.log(`Successfully uploaded ${results.length} files`);
         return results;
     } catch (error) {
         console.error('Multiple file upload error:', error);
@@ -876,7 +844,6 @@ export async function uploadSingleFileToS3(
     artistId: string,
     folder: string = 'uploads'
 ): Promise<UploadResult> {
-    console.log(`Starting single file upload: ${file.originalname}`);
 
     try {
         const result = await uploadFileToS3({
@@ -885,7 +852,6 @@ export async function uploadSingleFileToS3(
             folder
         });
 
-        console.log(`Single file upload completed: ${result.url}`);
         return result;
     } catch (error) {
         console.error('Single file upload error:', error);
@@ -1011,7 +977,6 @@ export async function generatePresignedUploadUrl(options: PresignedUploadUrlOpti
             console.warn('⚠️ Detected us-east-1 in presigned POST URL, fixing to us-west-2...');
             console.warn(`   Original URL: ${finalUrl}`);
             finalUrl = finalUrl.replace(/us-east-1/g, 'us-west-2');
-            console.log(`   Fixed URL: ${finalUrl}`);
         }
 
         // Check if URL is using wrong endpoint (global, wrong region, or path-style)
@@ -1058,7 +1023,6 @@ export async function generatePresignedUploadUrl(options: PresignedUploadUrlOpti
             // Just use the correct format directly
             finalUrl = `https://${correctRegionalPattern}/${queryString}`;
 
-            console.log(`   Fixed URL: ${finalUrl}`);
         }
 
         // Validate final URL format
@@ -1073,13 +1037,8 @@ export async function generatePresignedUploadUrl(options: PresignedUploadUrlOpti
         }
 
         // Log the generated URL for debugging
-        console.log(`✅ Presigned POST URL generated: ${finalUrl.substring(0, 120)}...`);
 
         // Log for debugging
-        console.log('Presigned POST generated successfully');
-        console.log('URL:', presignedPost.url);
-        console.log('Key:', presignedPost.fields.key);
-        console.log('All fields:', Object.keys(presignedPost.fields));
 
         return {
             url: finalUrl,
@@ -1182,7 +1141,6 @@ export async function generateMultipartUploadPartUrl(
         }
 
         // Log the generated URL for debugging
-        console.log(`✅ Presigned multipart part URL generated: ${url.substring(0, 120)}...`);
 
         return url;
     } catch (error) {
@@ -1477,7 +1435,6 @@ export async function checkAndUpdateWatermarkedImage(asset: ArtworkAsset): Promi
         };
     } catch (error) {
         // Watermarked version doesn't exist yet
-        console.log(`Watermarked version for ${asset.key} not found. It will be created by the Lambda function.`);
 
         // Set expected watermarked key for future reference
         // The actual watermarked URL will be populated when the Lambda function completes
@@ -1536,7 +1493,6 @@ export async function updateWatermarkedUrls(assets: ArtworkAsset[]): Promise<Art
 
             if (needsUpdate) {
                 const bucketName = process.env.BUCKET_NAME || '';
-                console.log(`Checking for watermarked image: ${asset.watermarkedKey} in bucket: ${bucketName}`);
 
                 // First, try to check if the file exists
                 let fileExists = false;
@@ -1547,12 +1503,9 @@ export async function updateWatermarkedUrls(assets: ArtworkAsset[]): Promise<Art
                         Key: asset.watermarkedKey as string
                     }).promise();
                     fileExists = true;
-                    console.log(`✓ Watermarked image found via headObject: ${asset.watermarkedKey}`);
                 } catch (headError: any) {
                     // Log the actual error for debugging
                     if (headError.code === 'NotFound' || headError.statusCode === 404 || headError.name === 'NoSuchKey') {
-                        console.log(`⚠ Watermarked image not found via headObject: ${asset.watermarkedKey}`);
-                        console.log(`   Error details: code=${headError.code}, statusCode=${headError.statusCode}, name=${headError.name}`);
                         // File doesn't exist, return asset unchanged
                         return asset;
                     } else {
@@ -1569,9 +1522,6 @@ export async function updateWatermarkedUrls(assets: ArtworkAsset[]): Promise<Art
                     try {
                         // FIXED: Use base URL instead of pre-signed URL and ensure it's clean (no query params)
                         const watermarkedUrl = cleanS3Url(generateBaseS3Url(asset.watermarkedKey as string));
-
-                        console.log(`✓ Successfully generated base URL for: ${asset.watermarkedKey}`);
-                        console.log(`  URL: ${watermarkedUrl}`);
 
                         return {
                             ...asset,
@@ -1613,7 +1563,6 @@ export async function getWatermarkedPresignedUrl(asset: ArtworkAsset, expiresIn:
         // Generate fresh pre-signed URL
         return await generatePresignedUrl({ key: asset.watermarkedKey, expiresIn });
     } catch (error) {
-        console.log(`Watermarked file not found for key: ${asset.watermarkedKey}`);
         return undefined;
     }
 }
@@ -1629,7 +1578,6 @@ export async function refreshWatermarkedUrls(assets: ArtworkAsset[]): Promise<Ar
         assets.map(async (asset) => {
             // Check if the watermarkedUrl is a pre-signed URL (contains X-Amz- query params)
             if (asset.watermarkedKey && asset.watermarkedUrl && asset.watermarkedUrl.includes('X-Amz-')) {
-                console.log(`Converting pre-signed URL to base URL for: ${asset.watermarkedKey}`);
 
                 // Verify the file exists
                 try {
@@ -1641,14 +1589,12 @@ export async function refreshWatermarkedUrls(assets: ArtworkAsset[]): Promise<Ar
 
                     // File exists, generate base URL
                     const baseUrl = generateBaseS3Url(asset.watermarkedKey);
-                    console.log(`✓ Converted to base URL: ${baseUrl}`);
 
                     return {
                         ...asset,
                         watermarkedUrl: baseUrl
                     };
                 } catch (error) {
-                    console.log(`⚠ Watermarked file not found, clearing URL: ${asset.watermarkedKey}`);
                     return {
                         ...asset,
                         watermarkedUrl: undefined

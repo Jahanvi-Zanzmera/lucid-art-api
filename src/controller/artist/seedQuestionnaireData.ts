@@ -5,11 +5,8 @@ export const seedQuestionnaireData = async () => {
         // Check if questions already exist
         const existingQuestions = await QuestionnaireQuestionModel.countDocuments();
         if (existingQuestions > 0) {
-            console.log('Questionnaire data already exists');
             return;
         }
-
-        console.log('Starting questionnaire data seeding...');
 
         // Create questionnaire questions
         const questions = [
@@ -190,7 +187,6 @@ export const seedQuestionnaireData = async () => {
 
         // Insert questions
         const createdQuestions = await QuestionnaireQuestionModel.insertMany(questions);
-        console.log(`Created ${createdQuestions.length} questionnaire questions`);
 
         // Create questionnaire template
         // const template = new QuestionnaireTemplateModel({
@@ -202,8 +198,6 @@ export const seedQuestionnaireData = async () => {
         // });
 
         // await template.save();
-        // console.log('Created questionnaire template');
-        // console.log('Questionnaire data seeding completed successfully');
 
     } catch (error) {
         console.error('Error seeding questionnaire data:', error);

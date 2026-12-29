@@ -170,4 +170,3 @@ export const addCartItemController = async (req: Request, res: Response) => {
 
 export default addCartItemController;
 
-

@@ -84,4 +84,3 @@ router.get(DOWNLOAD_INVOICE, authenticateToken, authorizeRoles('buyer', 'artist'
 
 export const data = router;
 
-
