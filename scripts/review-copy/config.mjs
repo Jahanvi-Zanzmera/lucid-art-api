@@ -76,3 +76,9 @@ export const replacements = [
 
 /** Sections of CLAUDE.md that describe withheld parts or this process. */
 export const privateSections = ['Assistant (Luci)', 'Client review copy'];
+
+/** Types with text values that may be shown: request parameters that the controllers validate anyway. */
+export const publicTypes = [
+    'role?: "artist" | "buyer" | "guest";',
+    "export type SassinessLevel = 'minimal' | 'general' | 'max';",
+];

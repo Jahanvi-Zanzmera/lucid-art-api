@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
+import { publicTypes } from './config.mjs';
 
 const MIN_LINE_LENGTH = 30;
 const MIN_STRING_LENGTH = 14;
@@ -27,10 +28,10 @@ function getFragments(file, text) {
 }
 
 /** Names and value types are part of the interface that stubs keep. Text in quotes never is. */
-const isInterface = line => !/['"`]/.test(line) && (
-    /^(export )?(default |const |interface |type )?\w+( extends \w+)?( = )?[{;]?$/.test(line)
+const isInterface = line => publicTypes.includes(line) || !/['"`]/.test(line) && (
+    /^(export )?(default |const |interface |type )?\w+( extends \w+)?( =)? ?[{;]?$/.test(line)
     || /^\w+\??: [\w.<>[\], |]+;$/.test(line)
-    || /^type \w+ = [\w[\] |]+;$/.test(line)
+    || /^(export )?type \w+ = [\w<>,.[\] |]+;$/.test(line)
     || /^\): [\w<>[\]]+ \{$/.test(line));
 
 const isImport = line => /^(import |\} from )/.test(line);
