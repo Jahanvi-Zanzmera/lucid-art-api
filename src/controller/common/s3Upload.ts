@@ -9,40 +9,38 @@ import {
 } from '../../service/aws/s3MultipartService';
 import { generatePresignedUploadUrl } from '../../service/aws/s3Service';
 
+const UPLOAD_FOLDERS = ['artworks', 'avatars', 'featured-images', 'project-covers', 'uploads'];
+
+/** Uploads may only go below the known folders, never to platform assets or watermarked output. */
+function isUploadKey(key: unknown): key is string {
+    return typeof key === 'string'
+        && !key.includes('..')
+        && UPLOAD_FOLDERS.some(folder => key === folder || key.startsWith(`${folder}/`));
+}
+
+function getUploadRequestError(filename: unknown, contentType: unknown, folder: unknown): string | null {
+    if (typeof filename !== 'string' || !filename || typeof contentType !== 'string' || !contentType) {
+        return 'Filename and contentType are required';
+    }
+    if (!contentType.startsWith('image/') && !contentType.startsWith('video/')) {
+        return 'Only image and video files are allowed';
+    }
+    if (!isUploadKey(folder)) {
+        return 'Invalid upload folder';
+    }
+    return null;
+}
+
 /**
  * Generate presigned URL for direct file upload to S3
  */
 export const generatePresignedUploadUrlController = async (req: Request, res: Response) => {
     try {
-        const authUser = (req as any).authUser;
-        if (!authUser) {
-            return res.status(401).json({
-                success: false,
-                message: 'Unauthorized',
-                data: null
-            });
-        }
+        const { filename, contentType, folder = 'artworks', metadata } = req.body;
 
-        const { filename, contentType, folder, metadata } = req.body;
-
-        if (!filename || !contentType) {
-            return res.status(400).json({
-                success: false,
-                message: 'Filename and contentType are required',
-                data: null
-            });
-        }
-
-        // Validate content type
-        const isImage = contentType.startsWith('image/');
-        const isVideo = contentType.startsWith('video/');
-
-        if (!isImage && !isVideo) {
-            return res.status(400).json({
-                success: false,
-                message: 'Only image and video files are allowed',
-                data: null
-            });
+        const invalidUpload = getUploadRequestError(filename, contentType, folder);
+        if (invalidUpload) {
+            return res.status(400).json({ success: false, message: invalidUpload, data: null });
         }
 
         // Generate unique key
@@ -50,15 +48,12 @@ export const generatePresignedUploadUrlController = async (req: Request, res: Re
         const uniqueId = randomUUID();
         const key = `${uniqueId}${fileExtension}`;
 
-        // Determine folder
-        const uploadFolder = folder || (isImage ? 'artworks' : 'artworks');
-
         // Generate presigned URL
         const result = await generatePresignedUploadUrl({
             key,
             contentType,
-            folder: uploadFolder,
-            artistId: authUser.id,
+            folder,
+            artistId: String(req.authUser!._id),
             metadata: metadata || {}
         });
 
@@ -72,7 +67,6 @@ export const generatePresignedUploadUrlController = async (req: Request, res: Re
         return res.status(500).json({
             success: false,
             message: 'Failed to generate presigned upload URL',
-            error: error instanceof Error ? error.message : 'Unknown error',
             data: null
         });
     }
@@ -86,45 +80,21 @@ export const generatePresignedUploadUrlController = async (req: Request, res: Re
  */
 export const initializeMultipartUploadController = async (req: Request, res: Response) => {
     try {
-        const authUser = (req as any).authUser;
-        if (!authUser) {
-            return res.status(401).json({
-                success: false,
-                message: 'Unauthorized',
-                data: null
-            });
-        }
+        const { filename, contentType, folder = 'artworks', metadata } = req.body;
 
-        const { filename, contentType, folder, metadata, fileSize } = req.body;
-
-        if (!filename || !contentType) {
-            return res.status(400).json({
-                success: false,
-                message: 'Filename and contentType are required',
-                data: null
-            });
-        }
-
-        // Validate content type
-        const isImage = contentType.startsWith('image/');
-        const isVideo = contentType.startsWith('video/');
-
-        if (!isImage && !isVideo) {
-            return res.status(400).json({
-                success: false,
-                message: 'Only image and video files are allowed',
-                data: null
-            });
+        const invalidUpload = getUploadRequestError(filename, contentType, folder);
+        if (invalidUpload) {
+            return res.status(400).json({ success: false, message: invalidUpload, data: null });
         }
 
         // Initialize multipart upload using AWS SDK v3
         const result = await initializeMultipartUpload({
             filename,
             contentType,
-            folder: folder || 'artworks',
+            folder,
             metadata: {
                 ...(metadata || {}),
-                'artist-id': authUser.id,
+                'artist-id': String(req.authUser!._id),
                 'original-filename': filename
             }
         });
@@ -139,7 +109,6 @@ export const initializeMultipartUploadController = async (req: Request, res: Res
         return res.status(500).json({
             success: false,
             message: 'Failed to initialize multipart upload',
-            error: error instanceof Error ? error.message : 'Unknown error',
             data: null
         });
     }
@@ -153,18 +122,9 @@ export const initializeMultipartUploadController = async (req: Request, res: Res
  */
 export const generateMultipartPartUrlController = async (req: Request, res: Response) => {
     try {
-        const authUser = (req as any).authUser;
-        if (!authUser) {
-            return res.status(401).json({
-                success: false,
-                message: 'Unauthorized',
-                data: null
-            });
-        }
-
         const { key, uploadId, partNumber } = req.body;
 
-        if (!key || !uploadId || !partNumber) {
+        if (!isUploadKey(key) || !uploadId || !partNumber) {
             return res.status(400).json({
                 success: false,
                 message: 'Key, uploadId, and partNumber are required',
@@ -194,7 +154,6 @@ export const generateMultipartPartUrlController = async (req: Request, res: Resp
         return res.status(500).json({
             success: false,
             message: 'Failed to generate part URL',
-            error: error instanceof Error ? error.message : 'Unknown error',
             data: null
         });
     }
@@ -210,18 +169,9 @@ export const generateMultipartPartUrlController = async (req: Request, res: Resp
  */
 export const generateMultipartPartUrlsBatchController = async (req: Request, res: Response) => {
     try {
-        const authUser = (req as any).authUser;
-        if (!authUser) {
-            return res.status(401).json({
-                success: false,
-                message: 'Unauthorized',
-                data: null
-            });
-        }
-
         const { key, uploadId, partNumbers } = req.body;
 
-        if (!key || !uploadId || !partNumbers || !Array.isArray(partNumbers)) {
+        if (!isUploadKey(key) || !uploadId || !partNumbers || !Array.isArray(partNumbers)) {
             return res.status(400).json({
                 success: false,
                 message: 'Key, uploadId, and partNumbers array are required',
@@ -251,7 +201,6 @@ export const generateMultipartPartUrlsBatchController = async (req: Request, res
         return res.status(500).json({
             success: false,
             message: 'Failed to generate part URLs',
-            error: error instanceof Error ? error.message : 'Unknown error',
             data: null
         });
     }
@@ -268,18 +217,9 @@ export const generateMultipartPartUrlsBatchController = async (req: Request, res
  */
 export const completeMultipartUploadController = async (req: Request, res: Response) => {
     try {
-        const authUser = (req as any).authUser;
-        if (!authUser) {
-            return res.status(401).json({
-                success: false,
-                message: 'Unauthorized',
-                data: null
-            });
-        }
-
         const { key, uploadId, parts } = req.body;
 
-        if (!key || !uploadId || !parts || !Array.isArray(parts)) {
+        if (!isUploadKey(key) || !uploadId || !parts || !Array.isArray(parts)) {
             return res.status(400).json({
                 success: false,
                 message: 'Key, uploadId, and parts array are required',
@@ -324,7 +264,6 @@ export const completeMultipartUploadController = async (req: Request, res: Respo
         return res.status(500).json({
             success: false,
             message: 'Failed to complete multipart upload',
-            error: error instanceof Error ? error.message : 'Unknown error',
             data: null
         });
     }
@@ -338,18 +277,9 @@ export const completeMultipartUploadController = async (req: Request, res: Respo
  */
 export const abortMultipartUploadController = async (req: Request, res: Response) => {
     try {
-        const authUser = (req as any).authUser;
-        if (!authUser) {
-            return res.status(401).json({
-                success: false,
-                message: 'Unauthorized',
-                data: null
-            });
-        }
-
         const { key, uploadId } = req.body;
 
-        if (!key || !uploadId) {
+        if (!isUploadKey(key) || !uploadId) {
             return res.status(400).json({
                 success: false,
                 message: 'Key and uploadId are required',

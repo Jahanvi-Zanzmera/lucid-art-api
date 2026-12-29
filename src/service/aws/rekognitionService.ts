@@ -1,8 +1,13 @@
 import AWS from 'aws-sdk';
 import ffmpeg from 'fluent-ffmpeg';
+import { downloadPublicUrl } from '../../utils/safeDownload';
+
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
+
+const MAX_IMAGE_DOWNLOAD_BYTES = 50 * 1024 * 1024;
+const MAX_VIDEO_DOWNLOAD_BYTES = 300 * 1024 * 1024;
 
 // Detect environment and set appropriate FFmpeg paths
 // Vercel/AWS Lambda has FFmpeg pre-installed at /opt/bin/
@@ -333,9 +338,7 @@ export async function getDetailedImageAnalysis(imageBuffer: Buffer): Promise<{
  */
 export async function analyzeImageFromUrl(imageUrl: string): Promise<string> {
   try {
-    const axios = require('axios');
-    const response = await axios.get(imageUrl, { responseType: 'arraybuffer' });
-    const imageBuffer = Buffer.from(response.data, 'binary');
+    const imageBuffer = await downloadPublicUrl(imageUrl, { maxBytes: MAX_IMAGE_DOWNLOAD_BYTES, timeoutMs: 30_000 });
     return await getImageDescription(imageBuffer);
   } catch (error: any) {
     console.error('[Image URL Analysis Error]', error);
@@ -643,21 +646,7 @@ export async function analyzeVideoFromUrl(videoUrl: string): Promise<string> {
   console.log(`🔗 [Video URL Analysis] URL: ${videoUrl}`);
 
   try {
-    const axios = require('axios');
-
-    console.log('⬇️ [Video URL Analysis] Downloading video...');
-
-    const response = await axios.get(videoUrl, {
-      responseType: 'arraybuffer',
-      maxContentLength: 300 * 1024 * 1024, // 300MB max
-      timeout: 60000 // 60 seconds timeout
-    });
-
-    console.log(`✅ [Video URL Analysis] Video downloaded successfully`);
-    console.log(`📊 [Video URL Analysis] Response size: ${response.data.byteLength} bytes`);
-
-    const videoBuffer = Buffer.from(response.data, 'binary');
-    console.log(`📦 [Video URL Analysis] Buffer created, size: ${videoBuffer.length} bytes`);
+    const videoBuffer = await downloadPublicUrl(videoUrl, { maxBytes: MAX_VIDEO_DOWNLOAD_BYTES, timeoutMs: 60_000 });
 
     return await getVideoDescription(videoBuffer);
   } catch (error: any) {

@@ -1,11 +1,12 @@
 import multer from 'multer';
 import { Request } from 'express';
+import { CustomError } from '../errorHandler';
 
 // Configure multer for memory storage (files will be stored in memory as buffers)
 const storage = multer.memoryStorage();
 
 // File filter to only allow images and videos
-const fileFilter = (req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+const fileFilter = (_req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
     // Check if file is an image
     if (file.mimetype.startsWith('image/')) {
         cb(null, true);
@@ -16,7 +17,7 @@ const fileFilter = (req: Request, file: Express.Multer.File, cb: multer.FileFilt
     }
     // Reject other file types
     else {
-        cb(new Error('Only image and video files are allowed'));
+        cb(new CustomError('Only image and video files are allowed', 400));
     }
 };
 

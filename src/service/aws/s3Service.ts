@@ -1249,6 +1249,17 @@ export async function abortMultipartUpload(key: string, uploadId: string): Promi
 }
 
 /**
+ * Stops a user from claiming a file that another user uploaded. Files uploaded before the owner was
+ * recorded carry no usable `artist-id` and are accepted.
+ */
+function assertUploadedBy(metadata: AWS.S3.Metadata | undefined, artistId: string): void {
+    const uploadedBy = metadata?.['artist-id'];
+    if (uploadedBy && uploadedBy !== 'undefined' && uploadedBy !== artistId) {
+        throw new Error('File belongs to another user');
+    }
+}
+
+/**
  * Create a single asset from S3 key (for files already uploaded via presigned URLs)
  */
 export async function createAssetFromS3Key(
@@ -1268,6 +1279,8 @@ export async function createAssetFromS3Key(
             Bucket: process.env.BUCKET_NAME,
             Key: key
         }).promise();
+
+        assertUploadedBy(headObject.Metadata, artistId);
 
         const contentType = headObject.ContentType || 'application/octet-stream';
 
@@ -1315,7 +1328,9 @@ export async function createAssetsFromS3Keys(
                 Key: key
             }).promise();
 
-            const contentType = headObject.ContentType || 'application/octet-stream';
+            assertUploadedBy(headObject.Metadata, artistId);
+
+        const contentType = headObject.ContentType || 'application/octet-stream';
             const isImage = contentType.startsWith('image/');
             const isVideo = contentType.startsWith('video/');
 
