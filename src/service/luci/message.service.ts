@@ -2,10 +2,10 @@ import { randomUUID } from 'crypto';
 import LuciMessageModel, { ILuciMessage } from '../../model/luciMessage.model';
 
 /**
- * LuciMessageService - Manages persistent conversation storage
+ * Manages persistent conversation storage
  * Handles message saving, retrieval, and conversation management
  */
-class LuciMessageService {
+export const luciMessageService = {
     /**
      * Save a message to MongoDB
      */
@@ -47,7 +47,7 @@ class LuciMessageService {
             console.error('[LuciMessageService] Error saving message:', error);
             throw error;
         }
-    }
+    },
 
     /**
      * Get conversation history for a user
@@ -91,7 +91,7 @@ class LuciMessageService {
             console.error('[LuciMessageService] Error getting history:', error);
             return [];
         }
-    }
+    },
 
     /**
      * Get or create a thread for a user
@@ -121,7 +121,7 @@ class LuciMessageService {
             console.error('[LuciMessageService] Error getting/creating thread:', error);
             return `thread_${userId}_${randomUUID()}`;
         }
-    }
+    },
 
     /**
      * Get all threads for a user
@@ -160,7 +160,7 @@ class LuciMessageService {
             console.error('[LuciMessageService] Error getting threads:', error);
             return [];
         }
-    }
+    },
 
     /**
      * Get conversation stats for a user
@@ -214,9 +214,5 @@ class LuciMessageService {
                 averageMessagesPerThread: 0,
             };
         }
-    }
-}
-
-// Export singleton instance
-export const luciMessageService = new LuciMessageService();
-export default LuciMessageService;
+    },
+};
