@@ -1,9 +1,9 @@
-import PlatformSettingsModel from '../../model/platform-settings.model';
+import PlatformSettingsModel, { IPlatformSettingsDocument } from '../../model/platform-settings.model';
 
 /**
  * Get platform settings or create default if not exists
  */
-export async function getPlatformSettings() {
+export async function getPlatformSettings(): Promise<IPlatformSettingsDocument> {
     let settings = await PlatformSettingsModel.findOne();
 
     if (!settings) {
