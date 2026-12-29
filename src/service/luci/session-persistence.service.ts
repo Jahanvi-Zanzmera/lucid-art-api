@@ -26,14 +26,14 @@ export interface SessionData {
     };
 }
 
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const sessionCache = new Map<string, { session: SessionData; cachedAt: Date }>();
+
 /**
- * SessionPersistenceService - Manages persistent session storage
+ * Manages persistent session storage
  * Provides MongoDB persistence for sessions with in-memory cache
  */
-class SessionPersistenceService {
-    private sessionCache: Map<string, { session: SessionData; cachedAt: Date }> = new Map();
-    private readonly CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes cache
-
+export const sessionPersistenceService = {
     /**
      * Save session to MongoDB
      */
@@ -72,7 +72,7 @@ class SessionPersistenceService {
             );
 
             // Update cache
-            this.sessionCache.set(session.userId, {
+            sessionCache.set(session.userId, {
                 session,
                 cachedAt: new Date(),
             });
@@ -80,7 +80,7 @@ class SessionPersistenceService {
         } catch (error) {
             console.error('[SessionPersistenceService] Error saving session:', error);
         }
-    }
+    },
 
     /**
      * Restore session from MongoDB (with cache check)
@@ -88,8 +88,8 @@ class SessionPersistenceService {
     async restoreSession(userId: string): Promise<SessionData | null> {
         try {
             // Check cache first
-            const cached = this.sessionCache.get(userId);
-            if (cached && (Date.now() - cached.cachedAt.getTime()) < this.CACHE_TTL_MS) {
+            const cached = sessionCache.get(userId);
+            if (cached && (Date.now() - cached.cachedAt.getTime()) < CACHE_TTL_MS) {
                 return cached.session;
             }
 
@@ -135,7 +135,7 @@ class SessionPersistenceService {
             };
 
             // Update cache
-            this.sessionCache.set(userId, {
+            sessionCache.set(userId, {
                 session,
                 cachedAt: new Date(),
             });
@@ -145,7 +145,7 @@ class SessionPersistenceService {
             console.error('[SessionPersistenceService] Error restoring session:', error);
             return null;
         }
-    }
+    },
 
     /**
      * Clear session (logout)
@@ -156,13 +156,9 @@ class SessionPersistenceService {
                 { userId },
                 { $set: { isActive: false } }
             );
-            this.sessionCache.delete(userId);
+            sessionCache.delete(userId);
         } catch (error) {
             console.error('[SessionPersistenceService] Error clearing session:', error);
         }
-    }
-}
-
-// Export singleton instance
-export const sessionPersistenceService = new SessionPersistenceService();
-export default SessionPersistenceService;
+    },
+};
