@@ -9,5 +9,4 @@ const router = express.Router();
 // STRIPE_WEBHOOK keeps the earlier, doubled path (/api/webhooks/stripe/webhooks/stripe) working.
 router.post(['/', STRIPE_WEBHOOK], stripeWebhookController);
 
-export const data = router;
-
+export default router;

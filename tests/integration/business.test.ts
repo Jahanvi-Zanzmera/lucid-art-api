@@ -87,6 +87,11 @@ describe('business rules', { skip: skipWithoutDatabase }, () => {
         assert.equal(assignment!.licenseId.commercialUseAllowed, true);
         assert.equal(assignment!.licenseId.isPerpetual, false);
         assert.equal((await api.request('POST', '/api/admin/license-assignments', { token: admin.token, body })).status, 409);
+
+        const statistics = await api.request('GET', '/api/admin/license-assignments/stats', { token: admin.token });
+        assert.equal(statistics.body.data.activeAssignments, 1);
+        const configurations = await api.request('GET', '/api/admin/license-configs/stats', { token: admin.token });
+        assert.equal(configurations.body.data.commercialConfigurations, 1);
     });
 
     test('a bulk status change without its required reason changes nothing', async () => {

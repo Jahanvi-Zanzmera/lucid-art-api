@@ -2,9 +2,8 @@ import { Request, Response } from 'express';
 import { validationResult } from 'express-validator';
 import mongoose from 'mongoose';
 import CartModel from '../../../model/cart.model';
+import { clampQuantity } from '../../../service/cart/cart.service';
 import { renameIdDeep } from '../../../service/renameId';
-
-const MAX_QUANTITY = 20;
 
 export const updateCartItemController = async (req: Request, res: Response) => {
     const errors = validationResult(req);
@@ -21,7 +20,7 @@ export const updateCartItemController = async (req: Request, res: Response) => {
             return res.status(400).json({ success: false, message: 'Invalid cart item id', data: [] });
         }
 
-        const normalizedQuantity = Math.min(Math.max(1, quantity), MAX_QUANTITY);
+        const normalizedQuantity = clampQuantity(quantity);
 
         const cart = await CartModel.findOne({ buyerId: authUser._id });
         if (!cart) {

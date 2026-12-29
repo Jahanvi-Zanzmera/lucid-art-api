@@ -143,11 +143,11 @@ router.patch(UPDATE_REPORT_STATUS, authenticateToken, authorizeRoles('admin'), a
 
 // License Configuration Management (Admin only)
 router.get(LIST_LICENSE_CONFIGS, authenticateToken, listLicenseConfigsValidation, asyncHandler(listLicenseConfigsController));
+router.get(GET_LICENSE_CONFIG_STATS, authenticateToken, authorizeRoles('admin'), asyncHandler(getLicenseConfigStatsController));
 router.get(GET_LICENSE_CONFIG_BY_ID, authenticateToken, authorizeRoles('admin'), getLicenseConfigByIdValidation, asyncHandler(getLicenseConfigByIdController));
 router.post(CREATE_LICENSE_CONFIG, authenticateToken, authorizeRoles('admin'), createLicenseConfigValidation, asyncHandler(createLicenseConfigController));
 router.put(UPDATE_LICENSE_CONFIG, authenticateToken, authorizeRoles('admin'), updateLicenseConfigValidation, asyncHandler(updateLicenseConfigController));
 router.delete(DELETE_LICENSE_CONFIG, authenticateToken, authorizeRoles('admin'), deleteLicenseConfigValidation, asyncHandler(deleteLicenseConfigController));
-router.get(GET_LICENSE_CONFIG_STATS, authenticateToken, authorizeRoles('admin'), asyncHandler(getLicenseConfigStatsController));
 
 // License customization requests (Admin)
 router.get(ADMIN_LICENSE_CUSTOMIZATION_REQUESTS, authenticateToken, authorizeRoles('admin'), adminListLicenseCustomizationRequestsValidation, asyncHandler(listLicenseCustomizationRequestsController));
@@ -156,13 +156,13 @@ router.patch(ADMIN_LICENSE_CUSTOMIZATION_REQUEST, authenticateToken, authorizeRo
 
 // License Assignment Management (Admin only)
 router.get(LIST_LICENSE_ASSIGNMENTS, authenticateToken, authorizeRoles('admin'), listLicenseAssignmentsValidation, asyncHandler(listLicenseAssignmentsController));
+router.get(GET_LICENSE_ASSIGNMENT_STATS, authenticateToken, authorizeRoles('admin'), asyncHandler(getLicenseAssignmentStatsController));
 router.get(GET_LICENSE_ASSIGNMENT_BY_ID, authenticateToken, authorizeRoles('admin'), getLicenseAssignmentByIdValidation, asyncHandler(getLicenseAssignmentByIdController));
 router.post(CREATE_LICENSE_ASSIGNMENT, authenticateToken, authorizeRoles('admin'), createLicenseAssignmentValidation, asyncHandler(createLicenseAssignmentController));
 router.put(UPDATE_LICENSE_ASSIGNMENT, authenticateToken, authorizeRoles('admin'), updateLicenseAssignmentValidation, asyncHandler(updateLicenseAssignmentController));
 router.delete(DELETE_LICENSE_ASSIGNMENT, authenticateToken, authorizeRoles('admin'), deleteLicenseAssignmentValidation, asyncHandler(deleteLicenseAssignmentController));
 router.get(GET_LICENSE_ASSIGNMENTS_BY_ARTWORK, authenticateToken, authorizeRoles('admin'), getLicenseAssignmentsByArtworkValidation, asyncHandler(getLicenseAssignmentsByArtworkController));
 router.get(GET_LICENSE_ASSIGNMENTS_BY_BUYER, authenticateToken, authorizeRoles('admin'), getLicenseAssignmentsByBuyerValidation, asyncHandler(getLicenseAssignmentsByBuyerController));
-router.get(GET_LICENSE_ASSIGNMENT_STATS, authenticateToken, authorizeRoles('admin'), asyncHandler(getLicenseAssignmentStatsController));
 
 // Analytics
 router.get(GET_ANALYTICS, authenticateToken, authorizeRoles('admin'), asyncHandler(getAnalyticsController));
@@ -188,4 +188,4 @@ router.put(ADMIN_PLATFORM_SETTINGS, authenticateToken, authorizeRoles('admin'), 
 router.get(ADMIN_LIST_PAYMENTS, authenticateToken, authorizeRoles('admin'), asyncHandler(listPaymentsController));
 router.get(ADMIN_GET_PAYMENT, authenticateToken, authorizeRoles('admin'), asyncHandler(getPaymentController));
 
-export const data = router;
+export default router;

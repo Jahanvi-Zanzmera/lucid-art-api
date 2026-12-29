@@ -19,5 +19,4 @@ router.get(
     asyncHandler(listPublicArtistsController)
 );
 
-export const data = router;
-
+export default router;

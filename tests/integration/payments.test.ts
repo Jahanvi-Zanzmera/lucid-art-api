@@ -83,6 +83,14 @@ describe('payments', { skip: skipWithoutDatabase }, () => {
         });
         assert.ok(added.status < 300, JSON.stringify(added.body));
         assert.equal(added.body.data.total, 50);
+        const again = await api.request('POST', '/api/buyer/cart/items', {
+            token: buyer.token, body: { artworkId: artwork.id, licenseId: license.id, quantity: 20 },
+        });
+        assert.equal(again.body.data.items.length, 1);
+        assert.equal(again.body.data.items[0].quantity, 20);
+        const itemPath = `/api/buyer/cart/items/${again.body.data.items[0].id}`;
+        const reduced = await api.request('PATCH', itemPath, { token: buyer.token, body: { quantity: 1 } });
+        assert.equal(reduced.body.data.total, 50);
         const checkout = await api.request('POST', '/api/buyer/checkout/create-intent', { token: buyer.token, body: {} });
         assert.equal(checkout.status, 200, JSON.stringify(checkout.body));
         assert.equal(checkout.body.data.amount, 5000);
@@ -90,6 +98,12 @@ describe('payments', { skip: skipWithoutDatabase }, () => {
         assert.equal((await confirm()).status, 200);
         assert.equal((await CartModel.findOne({ buyerId: buyer.id }))!.items.length, 0);
         assert.equal(await LicenseAssignmentModel.countDocuments({ buyerId: buyer.id }), 1);
+
+        const repeated = await api.request('POST', '/api/buyer/cart/items', {
+            token: buyer.token, body: { artworkId: artwork.id, licenseId: license.id },
+        });
+        assert.equal(repeated.status, 400);
+        assert.equal(repeated.body.code, 'ALREADY_PURCHASED');
     });
 
     test('orders and invoices are only readable by the people involved', async () => {

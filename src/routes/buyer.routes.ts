@@ -82,5 +82,4 @@ router.get(DOWNLOAD_ORDER, authenticateToken, authorizeRoles('buyer', 'artist'),
 // Invoice download
 router.get(DOWNLOAD_INVOICE, authenticateToken, authorizeRoles('buyer', 'artist'), asyncHandler(reqDownloadInvoiceController));
 
-export const data = router;
-
+export default router;

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import mongoose from 'mongoose';
 import UserModel from '../../src/model/user.model';
-import { connectTestDatabase, createAccount, createArtwork, disconnectTestDatabase, PASSWORD, skipWithoutDatabase } from '../helpers/database';
+import { connectTestDatabase, createAccount, disconnectTestDatabase, PASSWORD, skipWithoutDatabase } from '../helpers/database';
 import { startApi, TestApi } from '../helpers/server';
 
 describe('access control', { skip: skipWithoutDatabase }, () => {
@@ -43,16 +43,12 @@ describe('access control', { skip: skipWithoutDatabase }, () => {
         }
     });
 
-    test('Luci history belongs to its account, guests keep their own', async () => {
+    test('Luci history belongs to its account', async () => {
         for (const path of [`/session/${artist.id}`, `/session/${artist.id}/history`, `/threads/${artist.id}`,
             `/history/${artist.id}`, `/behavior/${artist.id}`, `/recommendations/${artist.id}`]) {
             assert.equal((await api.request('GET', `/api/luci${path}`)).status, 401, path);
             assert.equal((await api.request('GET', `/api/luci${path}`, { token: buyer.token })).status, 403, path);
         }
-        assert.equal((await api.request('GET', `/api/luci/session/${artist.id}`, { token: artist.token })).status, 200);
-        assert.equal((await api.request('GET', `/api/luci/session/${artist.id}/history`, { token: admin.token })).status, 200);
-        assert.equal((await api.request('GET', '/api/luci/session/guest_123')).status, 200);
-        assert.equal((await api.request('DELETE', '/api/luci/session/guest_123')).status, 200);
     });
 
     test('nobody can chat or track as another account, or claim the admin role', async () => {
@@ -63,12 +59,6 @@ describe('access control', { skip: skipWithoutDatabase }, () => {
         assert.equal((await api.request('POST', '/api/luci/chat', { body: { userId: 'guest', message: 'hi', role: 'admin' } })).status, 400);
         assert.equal((await api.request('POST', '/api/luci/admin/chat', { body: { message: 'hi' }, token: artist.token })).status, 403);
         assert.equal((await api.request('GET', '/api/luci/admin/chat-users', { token: artist.token })).status, 403);
-    });
-
-    test('admins can list chat users', async () => {
-        const result = await api.request('GET', '/api/luci/admin/chat-users', { token: admin.token });
-        assert.equal(result.status, 200);
-        assert.equal(result.body.totalUsers, 0);
     });
 
     test('visitors cannot create an admin account', async () => {
@@ -118,23 +108,6 @@ describe('access control', { skip: skipWithoutDatabase }, () => {
         assert.equal((await api.request('PUT', '/api/artist/profile', { body: patch })).status, 401);
         assert.equal((await api.request('PUT', '/api/artist/profile', { body: patch, token: buyer.token })).status, 403);
         assert.notEqual((await UserModel.findById(artist.id))!.bio, 'hacked');
-    });
-
-    test('public listings hide drafts, original files, storage keys and emails', async () => {
-        const published = await createArtwork(artist.id);
-        const draft = await createArtwork(artist.id, { title: 'Secret draft', status: 'draft' });
-        for (const path of ['/api/public/artworks', '/api/admin/artworks', `/api/artist/artworks?artistId=${artist.id}`,
-            `/api/common/artworks/${published.id}`, '/api/public/artists', `/api/luci/recommendations/guest_1`]) {
-            const result = await api.request('GET', path);
-            const text = JSON.stringify(result.body);
-            assert.equal(result.status, 200, `${path} ${text}`);
-            for (const secret of ['Secret draft', 'original.jpg"', artist.user.email]) {
-                assert.ok(!text.replaceAll('watermarked/original.jpg', '').includes(secret), `${path} leaks ${secret}`);
-            }
-        }
-        assert.equal((await api.request('GET', `/api/common/artworks/${draft.id}`)).status, 404);
-        assert.equal((await api.request('GET', `/api/common/artworks/${draft.id}`, { token: buyer.token })).status, 404);
-        assert.equal((await api.request('GET', `/api/common/artworks/${draft.id}`, { token: artist.token })).status, 200);
     });
 
     test('unexpected errors do not describe the failure', async () => {

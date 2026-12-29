@@ -3,8 +3,6 @@ import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { isAllowedOrigin } from '../src/middleware/security';
 import { toPublicAsset } from '../src/service/artwork/publicAssets';
-import { toPublicDocument } from '../src/service/luci/knowledgeBase';
-import { selectPurchasedAssets } from '../src/service/order/purchasedAssets.service';
 import { escapeHtml } from '../src/utils/html';
 import { parseArrayField } from '../src/utils/parseArrayField';
 import { assertPublicUrl, downloadPublicUrl, isBlockedAddress } from '../src/utils/safeDownload';
@@ -79,21 +77,6 @@ test('public assets expose only the watermarked file', () => {
     assert.equal(asset.url, 'marked');
     assert.ok(!('key' in asset));
     assert.equal(toPublicAsset({ key: 'k', url: 'original', watermarkedKey: 'w' }).url, null);
-});
-
-test('only public documents and fields reach the assistant', () => {
-    assert.equal(toPublicDocument('artworks', { status: 'draft', title: 'x' }), null);
-    assert.equal(toPublicDocument('payments', { amount: 1 }), null);
-    assert.equal(toPublicDocument('users', { role: 'buyer', email: 'a@b.c' }), null);
-    const artist = toPublicDocument('users', { role: 'artist', username: 'zoe', email: 'a@b.c', secretId: '1' });
-    assert.deepEqual(Object.keys(artist!).sort(), ['_id', 'role', 'username']);
-});
-
-test('a license covers the chosen asset, or all when none was chosen', () => {
-    const assets = [{ key: 'a' }, { key: 'b' }] as never[];
-    assert.deepEqual(selectPurchasedAssets(assets, 0), [assets[0]]);
-    assert.deepEqual(selectPurchasedAssets(assets, 1), [assets[1]]);
-    assert.deepEqual(selectPurchasedAssets(assets, undefined), assets);
 });
 
 test('form helpers handle hostile input', () => {

@@ -8,11 +8,23 @@ const VECTOR_SETUP_DELAY_MS = 1_000;
 
 mongoose.set('maxTimeMS', QUERY_TIMEOUT_MS);
 
+async function stopVectorSync(): Promise<void> {
+    try {
+        await AutoSyncEngine.stopMonitoring();
+    } catch (error) {
+        console.error('Could not stop vector sync:', error instanceof Error ? error.message : error);
+    }
+}
+
 mongoose.connection.on('connected', () => {
     // Not awaited: the API works without the vector database
     setTimeout(async () => {
-        await qdrantService.initializeOnStartup();
-        AutoSyncEngine.startMonitoring();
+        try {
+            await qdrantService.initializeOnStartup();
+            AutoSyncEngine.startMonitoring();
+        } catch (error) {
+            console.error('Vector database setup failed:', error instanceof Error ? error.message : error);
+        }
     }, VECTOR_SETUP_DELAY_MS);
 });
 
@@ -21,7 +33,7 @@ mongoose.connection.on('error', error => {
 });
 
 mongoose.connection.on('disconnected', () => {
-    void AutoSyncEngine.stopMonitoring();
+    void stopVectorSync();
 });
 
 export async function connectDatabase(): Promise<void> {
@@ -39,6 +51,6 @@ export async function connectDatabase(): Promise<void> {
 }
 
 export async function disconnectDatabase(): Promise<void> {
-    await AutoSyncEngine.stopMonitoring();
+    await stopVectorSync();
     await mongoose.connection.close();
 }

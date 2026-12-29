@@ -10,5 +10,4 @@ router.get('/collections', getAllCollections);
 router.get('/collections/:collectionName', getCollectionData);
 router.get('/stats', getDatabaseStats);
 
-export const data = router;
 export default router;

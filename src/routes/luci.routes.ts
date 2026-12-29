@@ -31,7 +31,7 @@ import {
     authorizeRoles,
     optionalAuth,
 } from '../middleware/utils/authMiddleware';
-import { data as dbRoutes } from './db.routes';
+import dbRoutes from './db.routes';
 
 const router = Router();
 
@@ -76,5 +76,4 @@ router.post('/categories/recreate', adminOnly, recreateCategoryCollection);
 
 router.use('/db', dbRoutes);
 
-export const data = router;
 export default router;

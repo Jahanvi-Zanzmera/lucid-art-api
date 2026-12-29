@@ -35,4 +35,4 @@ router.get(GET_USER_BY_ID, optionalAuth, asyncHandler(reqGetUserByIdController))
 router.put(UPDATE_PROFILE, authenticateToken, validateUpdateProfile, asyncHandler(reqUpdateProfileController));
 router.post(CHANGE_PASSWORD, authenticateToken, validateChangePassword, asyncHandler(reqChangePasswordController));
 
-export const data = router;
+export default router;

@@ -2,6 +2,7 @@ import NotificationModel from '../../model/notification.model';
 import UserModel from '../../model/user.model';
 import ArtworkModel from '../../model/artwork.model';
 import LicenseModel from '../../model/license.model';
+import { toPublicAsset } from '../artwork/publicAssets';
 import { IPayment } from '../../interface/payment.interface';
 
 /**
@@ -33,11 +34,8 @@ export async function createBuyerPurchaseNotification(payment: IPayment) {
             currency: currency,
         }).format(amount / 100);
 
-        // Get first watermarked asset if available for the notification image
-        let imageUrl: string | any;
-        if (artwork.assets && artwork.assets.length > 0) {
-            imageUrl = artwork.assets[0].url
-        }
+        const [asset] = artwork.assets ?? [];
+        const imageUrl = asset ? toPublicAsset(asset).url ?? undefined : undefined;
 
         const notification = new NotificationModel({
             userId: payment.buyerId,
@@ -81,11 +79,8 @@ export async function createArtistSaleNotification(payment: IPayment) {
             currency: currency,
         }).format(amount / 100);
 
-        // Get first watermarked asset if available for the notification image
-        let imageUrl: string | any;
-        if (artwork.assets && artwork.assets.length > 0) {
-            imageUrl = artwork.assets[0].url
-        }
+        const [asset] = artwork.assets ?? [];
+        const imageUrl = asset ? toPublicAsset(asset).url ?? undefined : undefined;
 
         const notification = new NotificationModel({
             userId: payment.artistId,

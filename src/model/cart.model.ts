@@ -1,5 +1,6 @@
 import mongoose, { Schema, Document, Model, Types } from 'mongoose';
 import { ICart, CartItemSnapshot } from '@interface/cart.interface';
+import { calculateCartTotals } from '../service/cart/cartTotals';
 
 interface CartItemDocument extends Omit<CartItemSnapshot, 'id'>, Document { }
 
@@ -53,11 +54,7 @@ const CartSchema = new Schema<CartDocument>({
 });
 
 CartSchema.methods.recalculateTotals = function recalculateTotals(this: CartDocument) {
-    const subtotal = this.items.reduce((sum, item) => {
-        return sum + (item.quantity ?? 0) * (item.unitPrice ?? 0);
-    }, 0);
-    this.subtotal = subtotal;
-    this.total = Math.max(0, subtotal - (this.discountTotal || 0));
+    this.set(calculateCartTotals(this.items, this.discountTotal || 0));
 };
 
 // Note: buyerId index is automatically created by unique: true in schema

@@ -7,16 +7,16 @@ import { getRedisClient } from './config/redis';
 import { mountApiDocs } from './config/swagger';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { apiLimiter, corsMiddleware, securityHeaders } from './middleware/security';
-import { data as adminRoutes } from './routes/admin.routes';
-import { data as artistRoutes } from './routes/artist.routes';
-import { data as authRoutes } from './routes/auth.routes';
-import { data as buyerRoutes } from './routes/buyer.routes';
-import { data as commonRoutes } from './routes/common.routes';
-import { data as dbRoutes } from './routes/db.routes';
-import { data as luciRoutes } from './routes/luci.routes';
-import { data as publicRoutes } from './routes/public.routes';
-import { data as userRoutes } from './routes/user.routes';
-import { data as webhookRoutes } from './routes/webhook.routes';
+import adminRoutes from './routes/admin.routes';
+import artistRoutes from './routes/artist.routes';
+import authRoutes from './routes/auth.routes';
+import buyerRoutes from './routes/buyer.routes';
+import commonRoutes from './routes/common.routes';
+import dbRoutes from './routes/db.routes';
+import luciRoutes from './routes/luci.routes';
+import publicRoutes from './routes/public.routes';
+import userRoutes from './routes/user.routes';
+import webhookRoutes from './routes/webhook.routes';
 
 const BODY_LIMIT = '10mb';
 

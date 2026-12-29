@@ -69,4 +69,4 @@ router.post(
     asyncHandler(abortMultipartUploadController)
 );
 
-export const data = router;
+export default router;

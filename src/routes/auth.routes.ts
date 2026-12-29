@@ -31,4 +31,4 @@ router.post(ACCEPT_TERMS, validateAcceptTerms, asyncHandler(reqAcceptTermsContro
 router.post(SET_SESSION, asyncHandler(reqSetSessionController));
 router.post(CLEAR_SESSION, asyncHandler(reqClearSessionController));
 
-export const data = router; 
+export default router;
