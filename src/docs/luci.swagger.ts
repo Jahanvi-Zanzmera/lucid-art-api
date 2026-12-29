@@ -29,7 +29,7 @@
  *                 example: "Hello Luci!"
  *               userId:
  *                 type: string
- *                 description: Logged in user ID
+ *                 description: Account ID, which needs a matching token, or a random guest ID
  *                 example: "user123"
  *               role:
  *                 type: string
@@ -116,7 +116,7 @@
  * @openapi
  * /api/luci/admin/chat:
  *   post:
- *     summary: Admin-specific chat with Luci AI
+ *     summary: Admin-specific chat with Luci AI (admin only)
  *     description: Chat endpoint with access to platform analytics, revenue data, user statistics, and admin-specific queries
  *     security:
  *       - bearerAuth: []
@@ -158,6 +158,8 @@
  *                   type: string
  *       401:
  *         description: Unauthorized
+ *       403:
+ *         description: The signed-in user is not an admin
  */
 
 /**
@@ -165,7 +167,7 @@
  * /api/luci/session/{userId}:
  *   get:
  *     summary: Get user's chat session
- *     description: Retrieves the current chat session for a user
+ *     description: Retrieves the current chat session for a user. Account ids need the token of that account or of an admin. Guest ids need no token.
  *     tags:
  *       - Luci AI
  *     parameters:
@@ -198,7 +200,7 @@
  * /api/luci/session/{userId}/history:
  *   get:
  *     summary: Get user's chat history
- *     description: Retrieves the complete chat history for a user
+ *     description: Retrieves the complete chat history for a user. Account ids need the token of that account or of an admin. Guest ids need no token.
  *     tags:
  *       - Luci AI
  *     parameters:
@@ -217,7 +219,7 @@
  * /api/luci/threads/{userId}:
  *   get:
  *     summary: Get conversation threads for user
- *     description: Retrieves all conversation threads for a user
+ *     description: Retrieves all conversation threads for a user. Account ids need the token of that account or of an admin. Guest ids need no token.
  *     tags:
  *       - Luci AI
  *     parameters:
@@ -236,7 +238,7 @@
  * /api/luci/history/{userId}:
  *   get:
  *     summary: Get persistent chat history
- *     description: Retrieves persistent chat history from database
+ *     description: Retrieves persistent chat history from database. Account ids need the token of that account or of an admin. Guest ids need no token.
  *     tags:
  *       - Luci AI
  *     parameters:
@@ -254,7 +256,7 @@
  * @openapi
  * /api/luci/admin/chat-users:
  *   get:
- *     summary: Get all users who have chatted with Luci
+ *     summary: Get all users who have chatted with Luci (admin only)
  *     description: Returns a list of all users who have interacted with Luci AI
  *     security:
  *       - bearerAuth: []
@@ -265,6 +267,8 @@
  *         description: Users list retrieved successfully
  *       401:
  *         description: Unauthorized
+ *       403:
+ *         description: The signed-in user is not an admin
  */
 
 /**
@@ -282,13 +286,15 @@
  *         description: All chat history retrieved
  *       401:
  *         description: Unauthorized
+ *       403:
+ *         description: The signed-in user is not an admin
  */
 
 /**
  * @openapi
  * /api/luci/admin/quick-actions:
  *   get:
- *     summary: Get admin quick actions
+ *     summary: Get admin quick actions (admin only)
  *     description: Returns suggested quick actions for admin
  *     security:
  *       - bearerAuth: []
@@ -297,6 +303,8 @@
  *     responses:
  *       200:
  *         description: Quick actions retrieved
+ *       403:
+ *         description: The signed-in user is not an admin
  */
 
 /**
@@ -330,7 +338,7 @@
  * /api/luci/behavior/{userId}:
  *   get:
  *     summary: Get user behavior analytics
- *     description: Returns behavioral patterns and preferences for personalization
+ *     description: Returns behavioral patterns and preferences for personalization. Account ids need the token of that account or of an admin. Guest ids need no token.
  *     tags:
  *       - Luci AI
  *     parameters:
@@ -349,7 +357,7 @@
  * /api/luci/behavior/{userId}/tone-preference:
  *   put:
  *     summary: Update user's tone preference
- *     description: Updates the preferred conversational tone for Luci AI
+ *     description: Updates the preferred conversational tone for Luci AI. Account ids need the token of that account or of an admin. Guest ids need no token.
  *     tags:
  *       - Luci AI
  *     parameters:
@@ -378,7 +386,7 @@
  * /api/luci/recommendations/{userId}:
  *   get:
  *     summary: Get AI-powered recommendations
- *     description: Returns personalized recommendations based on user behavior and preferences
+ *     description: Returns personalized recommendations based on user behavior and preferences. Account ids need the token of that account or of an admin. Guest ids need no token.
  *     tags:
  *       - Luci AI
  *     parameters:
@@ -396,65 +404,75 @@
  * @openapi
  * /api/luci/qdrant/init:
  *   post:
- *     summary: Initialize Qdrant vector database
+ *     summary: Initialize Qdrant vector database (admin only)
  *     description: Sets up Qdrant collections and indexes
  *     tags:
  *       - Luci AI
  *     responses:
  *       200:
  *         description: Qdrant initialized successfully
+ *       403:
+ *         description: The signed-in user is not an admin
  */
 
 /**
  * @openapi
  * /api/luci/qdrant/recreate:
  *   post:
- *     summary: Recreate Qdrant collections
+ *     summary: Recreate Qdrant collections (admin only)
  *     description: Drops and recreates all Qdrant collections (WARNING - destructive operation)
  *     tags:
  *       - Luci AI
  *     responses:
  *       200:
  *         description: Collections recreated
+ *       403:
+ *         description: The signed-in user is not an admin
  */
 
 /**
  * @openapi
  * /api/luci/qdrant/sync:
  *   post:
- *     summary: Sync MongoDB data to Qdrant
+ *     summary: Sync MongoDB data to Qdrant (admin only)
  *     description: Synchronizes all artwork and user data from MongoDB to Qdrant vector DB
  *     tags:
  *       - Luci AI
  *     responses:
  *       200:
  *         description: Sync completed
+ *       403:
+ *         description: The signed-in user is not an admin
  */
 
 /**
  * @openapi
  * /api/luci/qdrant/status:
  *   get:
- *     summary: Get Qdrant status
+ *     summary: Get Qdrant status (admin only)
  *     description: Returns connection status, collection info, and sync statistics
  *     tags:
  *       - Luci AI
  *     responses:
  *       200:
  *         description: Status retrieved
+ *       403:
+ *         description: The signed-in user is not an admin
  */
 
 /**
  * @openapi
  * /api/luci/categories/sync:
  *   post:
- *     summary: Sync categories to Qdrant
+ *     summary: Sync categories to Qdrant (admin only)
  *     description: Synchronizes artwork categories to vector database for semantic search
  *     tags:
  *       - Luci AI
  *     responses:
  *       200:
  *         description: Categories synced
+ *       403:
+ *         description: The signed-in user is not an admin
  */
 
 /**
@@ -498,58 +516,15 @@
  * @openapi
  * /api/luci/categories/recreate:
  *   post:
- *     summary: Recreate category collection
+ *     summary: Recreate category collection (admin only)
  *     description: Recreates the category collection in Qdrant
  *     tags:
  *       - Luci AI
  *     responses:
  *       200:
  *         description: Collection recreated
- */
-
-/**
- * @openapi
- * /api/luci/db/collections:
- *   get:
- *     summary: Get all MongoDB collections
- *     description: Lists all collections in the MongoDB database
- *     tags:
- *       - Luci AI
- *     responses:
- *       200:
- *         description: Collections list retrieved
- */
-
-/**
- * @openapi
- * /api/luci/db/collections/{collectionName}:
- *   get:
- *     summary: Get collection data
- *     description: Retrieves data from a specific MongoDB collection
- *     tags:
- *       - Luci AI
- *     parameters:
- *       - in: path
- *         name: collectionName
- *         required: true
- *         schema:
- *           type: string
- *     responses:
- *       200:
- *         description: Collection data retrieved
- */
-
-/**
- * @openapi
- * /api/luci/db/stats:
- *   get:
- *     summary: Get database statistics
- *     description: Returns comprehensive MongoDB database statistics
- *     tags:
- *       - Luci AI
- *     responses:
- *       200:
- *         description: Database stats retrieved
+ *       403:
+ *         description: The signed-in user is not an admin
  */
 
 export { };

@@ -149,7 +149,7 @@
 
 /**
  * @openapi
- * /api/admin/license-templates:
+ * /api/admin/license-configs:
  *   get:
  *     summary: List all license templates
  *     description: Get paginated list of all license templates with filtering and sorting options
@@ -248,7 +248,7 @@
 
 /**
  * @openapi
- * /api/admin/license-templates/{id}:
+ * /api/admin/license-configs/{id}:
  *   get:
  *     summary: Get license template by ID
  *     description: Get detailed information about a specific license template
@@ -291,7 +291,7 @@
 
 /**
  * @openapi
- * /api/admin/license-templates:
+ * /api/admin/license-configs:
  *   post:
  *     summary: Create new license template
  *     description: Create a new reusable license template
@@ -421,7 +421,7 @@
 
 /**
  * @openapi
- * /api/admin/license-templates/{id}:
+ * /api/admin/license-configs/{id}:
  *   put:
  *     summary: Update license template
  *     description: Update an existing license template
@@ -553,7 +553,7 @@
 
 /**
  * @openapi
- * /api/admin/license-templates/{id}:
+ * /api/admin/license-configs/{id}:
  *   delete:
  *     summary: Delete license template
  *     description: Delete a license template (only if not used in any assignments)
@@ -598,7 +598,7 @@
 
 /**
  * @openapi
- * /api/admin/license-templates/stats:
+ * /api/admin/license-configs/stats:
  *   get:
  *     summary: Get license template statistics
  *     description: Get comprehensive license template statistics and analytics

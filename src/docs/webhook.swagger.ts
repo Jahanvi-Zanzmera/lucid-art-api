@@ -24,9 +24,7 @@
  *       200:
  *         description: Webhook processed successfully
  *       400:
- *         description: Invalid webhook payload
- *       401:
- *         description: Invalid signature
+ *         description: Missing or invalid signature
  */
 
 export { };

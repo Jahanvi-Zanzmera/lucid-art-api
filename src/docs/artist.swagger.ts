@@ -782,7 +782,7 @@
 
 /**
  * @openapi
- * /api/artist/license-customization-requests:
+ * /api/artist/license-requests:
  *   get:
  *     summary: List license customization requests
  *     description: Returns all license customization requests made by the artist
@@ -838,7 +838,7 @@
 
 /**
  * @openapi
- * /api/artist/sales-history:
+ * /api/artist/sales/history:
  *   get:
  *     summary: Get sales history
  *     description: Returns the artist's complete sales history with revenue details
@@ -892,7 +892,7 @@
 
 /**
  * @openapi
- * /api/artist/invoices/{invoiceId}/download:
+ * /api/artist/orders/{orderId}/invoice:
  *   get:
  *     summary: Download invoice PDF
  *     description: Downloads a PDF invoice for a specific sale
@@ -902,7 +902,7 @@
  *       - Artist
  *     parameters:
  *       - in: path
- *         name: invoiceId
+ *         name: orderId
  *         required: true
  *         schema:
  *           type: string

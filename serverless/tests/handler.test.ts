@@ -1,180 +1,84 @@
+import { GetObjectCommand, HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { S3Event } from 'aws-lambda';
-import { watermarkImage } from '../src/handler';
-import { S3Client, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import sharp from 'sharp';
+import { Readable } from 'stream';
+import { handler } from '../src/handlers/image-watermark';
+import * as database from '../src/shared/database';
+import { s3Client } from '../src/shared/s3-utils';
 
-// Mock the AWS SDK
-jest.mock('@aws-sdk/client-s3', () => {
-    const mockSend = jest.fn();
-    return {
-        S3Client: jest.fn().mockImplementation(() => ({
-            send: mockSend,
-        })),
-        GetObjectCommand: jest.fn(),
-        PutObjectCommand: jest.fn(),
-    };
-});
+const BUCKET = 'buck-lucid-ai';
+const LOGO_KEY = 'assets/logo.png';
 
-// Mock sharp
-jest.mock('sharp', () => {
-    return jest.fn().mockImplementation(() => ({
-        metadata: jest.fn().mockResolvedValue({ width: 1000, height: 800 }),
-        composite: jest.fn().mockReturnThis(),
-        toBuffer: jest.fn().mockResolvedValue(Buffer.from('mock-watermarked-image')),
-        resize: jest.fn().mockReturnThis(),
-        ensureAlpha: jest.fn().mockReturnThis(),
-    }));
-});
+const picture = (color: string, size: number) =>
+    sharp({ create: { width: size, height: size, channels: 3, background: color } });
 
-describe('Watermark Lambda Function', () => {
-    const mockS3Client = S3Client as jest.MockedClass<typeof S3Client>;
-    const mockSend = mockS3Client.mock.instances[0]?.send as jest.Mock;
+const uploadOf = (...keys: string[]) =>
+    ({ Records: keys.map(key => ({ s3: { bucket: { name: BUCKET }, object: { key } } })) }) as unknown as S3Event;
 
-    beforeEach(() => {
-        jest.clearAllMocks();
+describe('image watermark handler', () => {
+    let bucket: Map<string, Buffer>;
+    let uploads: PutObjectCommand['input'][];
+    let saveUrl: jest.SpyInstance;
 
-        // Mock environment variables
-        process.env.BUCKET_NAME = 'test-bucket';
-        process.env.WATERMARK_BUCKET = 'test-bucket';
-        process.env.WATERMARK_PREFIX = 'watermarked/';
-        process.env.WATERMARK_LOGO_KEY = 'assets/watermark/logo.png';
-
-        // Setup mock response for GetObjectCommand
-        mockSend.mockImplementation((command) => {
-            if (command instanceof GetObjectCommand) {
-                const mockBody = {
-                    [Symbol.asyncIterator]: async function* () {
-                        yield Buffer.from('mock-image-data');
-                    },
-                };
-                return Promise.resolve({ Body: mockBody });
-            }
+    beforeEach(async () => {
+        bucket = new Map([[LOGO_KEY, await picture('red', 50).png().toBuffer()]]);
+        uploads = [];
+        jest.spyOn(console, 'info').mockImplementation();
+        jest.spyOn(console, 'error').mockImplementation();
+        saveUrl = jest.spyOn(database, 'saveWatermarkedUrl').mockResolvedValue(true);
+        jest.spyOn(s3Client, 'send').mockImplementation(async (command: unknown) => {
+            const { input } = command as GetObjectCommand;
+            const body = bucket.get(input.Key!);
             if (command instanceof PutObjectCommand) {
-                return Promise.resolve({});
+                uploads.push(command.input);
+                return {};
             }
-            return Promise.resolve({});
+            if (!body) throw Object.assign(new Error('Not found'), { $metadata: { httpStatusCode: 404 } });
+            return command instanceof HeadObjectCommand ? { ETag: String(body.length) } : { Body: Readable.from([body]) };
         });
     });
+    afterEach(() => jest.restoreAllMocks());
 
-    it('should process an S3 event and watermark the image', async () => {
-        // Create a mock S3 event
-        const mockEvent: S3Event = {
-            Records: [
-                {
-                    eventVersion: '2.1',
-                    eventSource: 'aws:s3',
-                    awsRegion: 'us-west-2',
-                    eventTime: '2023-06-15T00:00:00.000Z',
-                    eventName: 'ObjectCreated:Put',
-                    userIdentity: {
-                        principalId: 'EXAMPLE',
-                    },
-                    requestParameters: {
-                        sourceIPAddress: '127.0.0.1',
-                    },
-                    responseElements: {
-                        'x-amz-request-id': 'EXAMPLE123456789',
-                        'x-amz-id-2': 'EXAMPLE123/abcdefghijklmno',
-                    },
-                    s3: {
-                        s3SchemaVersion: '1.0',
-                        configurationId: 'testConfigRule',
-                        bucket: {
-                            name: 'test-bucket',
-                            ownerIdentity: {
-                                principalId: 'EXAMPLE',
-                            },
-                            arn: 'arn:aws:s3:::test-bucket',
-                        },
-                        object: {
-                            key: 'test-image.jpg',
-                            size: 1024,
-                            eTag: 'abcdef123456789',
-                            sequencer: '0A1B2C3D4E5F678901',
-                            contentType: 'image/jpeg',
-                        },
-                    },
-                },
-            ],
-        };
+    it('changes the center of the picture and keeps its corners', async () => {
+        bucket.set('artworks/my photo.png', await picture('white', 200).png().toBuffer());
+        await handler(uploadOf('artworks/my+photo.png'));
 
-        // Call the handler
-        await watermarkImage(mockEvent, {} as any, () => { });
-
-        // Verify S3 client was called correctly
-        expect(mockS3Client).toHaveBeenCalled();
-
-        // Verify GetObjectCommand was called for both source image and watermark logo
-        expect(GetObjectCommand).toHaveBeenCalledTimes(2);
-        expect(GetObjectCommand).toHaveBeenCalledWith({
-            Bucket: 'test-bucket',
-            Key: 'test-image.jpg',
-        });
-        expect(GetObjectCommand).toHaveBeenCalledWith({
-            Bucket: 'test-bucket',
-            Key: 'assets/watermark/logo.png',
-        });
-
-        // Verify sharp was called to process the image
-        expect(sharp).toHaveBeenCalledTimes(2);
-
-        // Verify PutObjectCommand was called to upload the watermarked image
-        expect(PutObjectCommand).toHaveBeenCalledWith(expect.objectContaining({
-            Bucket: 'test-bucket',
-            Key: 'watermarked/test-image.jpg',
-            ContentType: 'image/jpeg',
-        }));
+        expect(uploads).toHaveLength(1);
+        expect(uploads[0]).toMatchObject({ Key: 'watermarked/artworks/my photo.png', ContentType: 'image/png' });
+        const { data, info } = await sharp(uploads[0].Body as Buffer).raw().toBuffer({ resolveWithObject: true });
+        const greenAt = (x: number, y: number) => data[(y * info.width + x) * info.channels + 1];
+        expect(greenAt(5, 5)).toBe(255);
+        expect(greenAt(100, 100)).toBeLessThan(200);
+        expect(saveUrl).toHaveBeenCalledWith('artworks/my photo.png', uploads[0].Key,
+            `https://${BUCKET}.s3.us-west-2.amazonaws.com/${uploads[0].Key}`);
     });
 
-    it('should skip processing for already watermarked images', async () => {
-        // Create a mock S3 event with a watermarked image
-        const mockEvent: S3Event = {
-            Records: [
-                {
-                    eventVersion: '2.1',
-                    eventSource: 'aws:s3',
-                    awsRegion: 'us-west-2',
-                    eventTime: '2023-06-15T00:00:00.000Z',
-                    eventName: 'ObjectCreated:Put',
-                    userIdentity: {
-                        principalId: 'EXAMPLE',
-                    },
-                    requestParameters: {
-                        sourceIPAddress: '127.0.0.1',
-                    },
-                    responseElements: {
-                        'x-amz-request-id': 'EXAMPLE123456789',
-                        'x-amz-id-2': 'EXAMPLE123/abcdefghijklmno',
-                    },
-                    s3: {
-                        s3SchemaVersion: '1.0',
-                        configurationId: 'testConfigRule',
-                        bucket: {
-                            name: 'test-bucket',
-                            ownerIdentity: {
-                                principalId: 'EXAMPLE',
-                            },
-                            arn: 'arn:aws:s3:::test-bucket',
-                        },
-                        object: {
-                            key: 'watermarked/test-image.jpg',
-                            size: 1024,
-                            eTag: 'abcdef123456789',
-                            sequencer: '0A1B2C3D4E5F678901',
-                            contentType: 'image/jpeg',
-                        },
-                    },
-                },
-            ],
-        };
+    it('labels converted files with their real type', async () => {
+        bucket.set('artworks/scan.tiff', await picture('white', 100).tiff().toBuffer());
+        await handler(uploadOf('artworks/scan.tiff'));
+        expect(uploads[0].ContentType).toBe('image/jpeg');
+    });
 
-        // Call the handler
-        await watermarkImage(mockEvent, {} as any, () => { });
+    it('never publishes a file it could not watermark', async () => {
+        bucket.set('artworks/broken.jpg', Buffer.from('not an image'));
+        await expect(handler(uploadOf('artworks/broken.jpg'))).rejects.toThrow('1 of 1');
 
-        // Verify GetObjectCommand was not called
-        expect(GetObjectCommand).not.toHaveBeenCalled();
+        bucket.delete(LOGO_KEY);
+        bucket.set('artworks/fine.jpg', await picture('white', 100).jpeg().toBuffer());
+        await expect(handler(uploadOf('artworks/fine.jpg'))).rejects.toThrow('1 of 1');
+        expect(uploads).toHaveLength(0);
+    });
 
-        // Verify PutObjectCommand was not called
-        expect(PutObjectCommand).not.toHaveBeenCalled();
+    it('skips its own output, finished files and other file types', async () => {
+        bucket.set('watermarked/artworks/done.jpg', Buffer.from('done'));
+        await handler(uploadOf('watermarked/artworks/a.jpg', 'assets/logo.png', 'artworks/done.jpg', 'artworks/clip.mp4'));
+        expect(uploads).toHaveLength(0);
+    });
+
+    it('still succeeds when the database is unavailable', async () => {
+        saveUrl.mockRejectedValue(new Error('offline'));
+        bucket.set('artworks/a.webp', await picture('white', 100).webp().toBuffer());
+        await handler(uploadOf('artworks/a.webp'));
+        expect(uploads[0].ContentType).toBe('image/webp');
     });
 });

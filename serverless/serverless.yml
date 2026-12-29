@@ -26,7 +26,6 @@ provider:
     WATERMARK_BUCKET: ${env:WATERMARK_BUCKET, 'buck-lucid-ai'}
     WATERMARK_PREFIX: ${env:WATERMARK_PREFIX, 'watermarked/'}
     WATERMARK_LOGO_KEY: ${env:WATERMARK_LOGO_KEY, 'assets/logo.png'}
-    WATERMARK_TEXT: ${env:WATERMARK_TEXT, 'LUCID ART'}
     REGION: ${env:REGION, 'us-west-2'}
     MONGODB_URI: ${env:MONGODB_URI}
   iam:
@@ -142,6 +141,20 @@ functions:
           rules:
             - prefix: artworks/
             - suffix: .webp
+      - s3:
+          bucket: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - prefix: artworks/
+            - suffix: .avif
+      - s3:
+          bucket: ${env:BUCKET_NAME, 'buck-lucid-ai'}
+          event: s3:ObjectCreated:*
+          existing: true
+          rules:
+            - prefix: artworks/
+            - suffix: .gif
 
   # Video watermarking Lambda function
   watermarkVideo:
@@ -273,7 +286,6 @@ package:
     - "!assets/**"
     - "!scripts/**"
     - "!*.md"
-    - "!*.mjs"
     - "!tsconfig.json"
     - "!jest.config.js"
     - "!.env*"

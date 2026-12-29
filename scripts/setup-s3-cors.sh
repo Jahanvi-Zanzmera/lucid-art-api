@@ -36,7 +36,7 @@ CORS_CONFIG=$(cat <<EOF
 [
     {
         "AllowedHeaders": ["*"],
-        "AllowedMethods": ["GET", "PUT", "POST", "HEAD", "DELETE"],
+        "AllowedMethods": ["GET", "PUT", "HEAD"],
         "AllowedOrigins": [
             "$FRONTEND_DOMAIN",
             "http://localhost:3000",

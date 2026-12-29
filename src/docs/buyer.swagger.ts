@@ -232,7 +232,7 @@
 
 /**
  * @openapi
- * /api/buyer/license-customization-requests:
+ * /api/buyer/license-requests:
  *   get:
  *     summary: List my license customization requests
  *     description: Returns all license customization requests made by the buyer
@@ -378,7 +378,7 @@
 
 /**
  * @openapi
- * /api/buyer/checkout/confirm-payment:
+ * /api/buyer/checkout/confirm:
  *   post:
  *     summary: Confirm payment after successful Stripe payment
  *     description: Finalizes the purchase after Stripe payment confirmation
@@ -422,7 +422,7 @@
 
 /**
  * @openapi
- * /api/buyer/orders:
+ * /api/buyer/orders/history:
  *   get:
  *     summary: Get order history
  *     description: Returns complete purchase history with licenses and invoices
@@ -522,7 +522,7 @@
 
 /**
  * @openapi
- * /api/buyer/invoices/{invoiceId}/download:
+ * /api/buyer/orders/{orderId}/invoice:
  *   get:
  *     summary: Download invoice PDF
  *     description: Downloads a PDF invoice for a specific purchase
@@ -532,7 +532,7 @@
  *       - Buyer
  *     parameters:
  *       - in: path
- *         name: invoiceId
+ *         name: orderId
  *         required: true
  *         schema:
  *           type: string

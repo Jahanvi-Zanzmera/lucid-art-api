@@ -7,8 +7,10 @@
  * 
  * Run with: npx ts-node src/scripts/updateArtworkLicenses.ts
  * 
+ * WARNING: this overwrites the licenses of every artwork. It only previews unless told otherwise.
+ *
  * Options:
- *   --dry-run    Show what would be updated without making changes
+ *   --apply      Write the changes
  */
 
 import mongoose from 'mongoose';
@@ -20,7 +22,7 @@ dotenv.config();
 
 // Parse command line arguments
 const args = process.argv.slice(2);
-const dryRun = args.includes('--dry-run');
+const dryRun = !args.includes('--apply');
 
 // License ObjectIds to set for all artworks
 const LICENSE_IDS = [
@@ -121,7 +123,7 @@ const updateArtworkLicenses = async () => {
             console.info(`Artworks updated: ${totalArtworks}`);
         }
         if (dryRun) {
-            console.info('\n[DRY RUN] No changes were made. Run without --dry-run to apply changes.');
+            console.info('\n[DRY RUN] No changes were made. Run with --apply to apply changes.');
         }
     } catch (error) {
         console.error('Error updating artwork licenses:', error);

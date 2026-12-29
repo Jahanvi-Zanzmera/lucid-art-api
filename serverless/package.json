@@ -1,37 +1,32 @@
 {
-    "name": "lucid-art-watermark-lambda",
-    "version": "1.0.2",
-    "description": "Serverless Lambda function to add robust, AI-resistant watermarks to images",
-    "main": "dist/handler.js",
-    "scripts": {
-        "build": "tsc",
-        "deploy": "serverless deploy",
-        "test": "jest",
-        "lint": "eslint . --ext .ts",
-        "lint:fix": "eslint . --ext .ts --fix"
-    },
-    "dependencies": {
-        "@aws-sdk/client-s3": "^3.350.0",
-        "mongoose": "^8.0.0",
-        "sharp": "^0.32.0"
-    },
-    "devDependencies": {
-        "@types/aws-lambda": "^8.10.157",
-        "@types/fluent-ffmpeg": "^2.1.27",
-        "@types/jest": "^29.5.3",
-        "@types/node": "^18.16.18",
-        "@types/sharp": "^0.32.0",
-        "@typescript-eslint/eslint-plugin": "^6.0.0",
-        "@typescript-eslint/parser": "^6.0.0",
-        "dotenv": "^17.2.2",
-        "eslint": "^8.44.0",
-        "jest": "^29.6.1",
-        "serverless": "^3.33.0",
-        "serverless-dotenv-plugin": "^6.0.0",
-        "ts-jest": "^29.1.1",
-        "typescript": "^5.1.6"
-    },
-    "engines": {
-        "node": ">=18.0.0"
-    }
+  "name": "lucid-art-watermark-lambda",
+  "version": "1.0.2",
+  "description": "Serverless Lambda function to add robust, AI-resistant watermarks to images",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "jest",
+    "deploy": "npm run build && serverless deploy",
+    "deploy:prod": "npm run build && serverless deploy --stage prod"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.350.0",
+    "mongoose": "^8.0.0",
+    "sharp": "^0.32.6"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.157",
+    "@types/jest": "^29.5.3",
+    "@types/node": "^18.16.18",
+    "dotenv": "^17.2.2",
+    "jest": "^29.6.1",
+    "serverless": "^3.33.0",
+    "serverless-dotenv-plugin": "^6.0.0",
+    "ts-jest": "^29.1.1",
+    "typescript": "^5.1.6"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "private": true
 }

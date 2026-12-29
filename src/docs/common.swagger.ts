@@ -7,42 +7,6 @@
 
 /**
  * @openapi
- * /api/common/artwork/{artworkId}:
- *   get:
- *     summary: Get artwork details by ID
- *     description: Returns comprehensive artwork details including artist info, license configurations, and statistical data
- *     tags:
- *       - Common
- *     parameters:
- *       - in: path
- *         name: artworkId
- *         required: true
- *         schema:
- *           type: string
- *         description: MongoDB ObjectId of the artwork
- *     responses:
- *       200:
- *         description: Artwork details fetched successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 message:
- *                   type: string
- *                 data:
- *                   type: object
- *       404:
- *         description: Artwork not found
- *       400:
- *         description: Invalid artwork ID format
- */
-
-/**
- * @openapi
  * /api/common/statistics:
  *   get:
  *     summary: Get role-based statistics

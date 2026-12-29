@@ -29,7 +29,7 @@
  *                 minLength: 8
  *               role:
  *                 type: string
- *                 enum: [buyer, artist, admin]
+ *                 enum: [buyer, artist]
  *     responses:
  *       201:
  *         description: User registered successfully

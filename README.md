@@ -1,75 +1,67 @@
-# lucid-art API (backend)
+# Lucid Art API
 
-A Node.js/Express + TypeScript backend for Lucid Art with JWT auth, MongoDB (Mongoose), validation, and Swagger (OpenAPI) docs.
+Backend of the Lucid Art marketplace, where artists publish and license digital work. Built with Express 5, TypeScript, MongoDB (Mongoose), Stripe, AWS S3 and OpenAI.
 
-## Prerequisites
+`serverless/` holds two separate AWS Lambda functions that watermark uploaded images and videos. It has its own [README](serverless/README.md).
 
-- Node.js 18+
-- MongoDB instance (Local or cloud)
+## Setup
 
-## Quick start
+You need Node.js 20 or later and a MongoDB replica set. A single-node replica set is enough: sign-up uses a transaction, which a standalone MongoDB does not support.
 
 ```bash
-# from backend/
-npm install
-
-# copy env and edit values
-cp .env.example .env  # if you have one, otherwise create .env (see below)
-
-# start dev
+npm ci
+cp .env.example .env   # then fill in the values
 npm run serve
-
-# build & start
-npm run build && npm run start
 ```
 
-Server will run at `http://localhost:5000` by default.
+The API runs at `http://localhost:5000`. Its documentation is at `/api-docs`, and is off in production unless `ENABLE_API_DOCS=true`.
 
-## Scripts
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `npm run serve` | Start with reload |
+| `npm run build`, then `npm start` | Compile to `dist/` and run |
+| `npm run typecheck` | Type check sources and tests |
+| `npm run lint` | Lint |
+| `npm test` | Run the tests |
+| `npm run worker` | Process queued artwork uploads (needs Redis) |
+| `npm run admin:promote -- person@example.com` | Give an existing account the admin role |
+| `npm run seed:questionnaire` | Fill an empty questionnaire |
+
+Integration tests need a MongoDB replica set and are skipped without one. They create and drop their own `lucid_test_*` databases:
 
 ```bash
-npm run dev     # ts-node-dev with watch
-npm run build   # tsc compile to dist
-npm run serve   # node src/index.ts
+MONGODB_TEST_URI="mongodb://127.0.0.1:27017/?replicaSet=rs0" npm test
 ```
 
-## API base paths
-
-- Auth routes: `http://localhost:5000/api/auth`
-- User routes: `http://localhost:5000/api/user`
-
-## Swagger docs
-
-- UI: `http://localhost:5000/api-docs`
-- JSON: `http://localhost:5000/swagger.json`
-
-Swagger annotations live under `src/docs/*.ts`. Business logic remains separate.
-
-## Project structure
+## Structure
 
 ```
-backend/
-  src/
-    controller/        # route handlers
-      auth/
-      common/
-    middleware/
-      utils/           # auth middleware
-      validation/      # express-validator rules
-    model/             # Mongoose models
-    interface/         # TS interfaces
-    routes/            # Express routers
-    docs/              # Swagger JSDoc annotations
-    index.ts           # app bootstrap
+api/              Vercel entry point
+src/
+  index.ts        Connects, listens and shuts down
+  app.ts          Express app: middleware and routes
+  config/         Environment, database, Redis, API docs
+  routes/         Paths, authentication, validation
+  controller/     Reads the request, calls a service, shapes the response
+  service/        Business rules and external systems
+  middleware/     Authentication, rate limits, validation, errors
+  model/          Mongoose schemas
+  interface/      Shared types
+  workers/        Background jobs
+  scripts/        Maintenance commands
+  docs/           OpenAPI descriptions
+tests/            Unit tests, and HTTP tests in tests/integration/
+serverless/       Watermark Lambda functions
 ```
 
-## Development notes
+A request passes through `routes`, `middleware`, `controller` and `service` to `model`. Business rules belong in `service/` only. [CLAUDE.md](CLAUDE.md) lists the rules for contributors and AI assistants.
 
-- Validation uses `express-validator`.
-- Auth uses JWT (`authenticateToken` middleware) and Mongoose User model.
-- Full-text search: a MongoDB text index on `username`, `email`, `bio`.
+## Security
 
-## Health check
-
-- GET `/health` → `{ status: "ok 🚀" }`
-
+- Sign-in returns a short-lived access token and a refresh token. Changing the password ends all sessions.
+- Admin accounts cannot be created through the API.
+- Browsers may only call the API from `ALLOWED_ORIGINS`.
+- Original artwork files are only given to the owner, admins and buyers with a license. Everyone else gets the watermarked version.
+- Prices always come from the database, never from the request. Payments are checked with Stripe before a license is granted.

@@ -366,7 +366,7 @@
 
 /**
  * @openapi
- * /api/user/notifications/read-all:
+ * /api/user/notifications/mark-read:
  *   patch:
  *     summary: Mark all notifications as read
  *     description: Marks all user's notifications as read

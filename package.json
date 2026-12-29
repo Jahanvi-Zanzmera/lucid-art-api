@@ -1,24 +1,25 @@
 {
   "name": "lucid-art-backend",
   "version": "1.0.0",
-  "description": "",
+  "description": "Lucid Art backend API",
   "main": "dist/index.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
+    "serve": "nodemon --exec ts-node src/index.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
     "worker": "ts-node src/workers/artworkWorker.ts",
     "vercel-build": "echo Hello",
-    "serve": "nodemon --exec ts-node src/index.ts",
-    "update:watermarks": "ts-node src/scripts/updateWatermarkedUrls.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tests",
+    "lint": "eslint src tests serverless/src serverless/tests",
     "test": "node --require ts-node/register/transpile-only --test --test-force-exit tests/*.test.ts tests/integration/*.test.ts",
+    "admin:promote": "ts-node src/scripts/promoteAdmin.ts",
+    "seed:questionnaire": "ts-node src/scripts/seedQuestionnaire.ts",
+    "update:watermarks": "ts-node src/scripts/updateWatermarkedUrls.ts",
     "serverless:install": "cd serverless && npm install",
     "serverless:deploy": "cd serverless && npm run deploy",
     "serverless:deploy:prod": "cd serverless && npm run deploy:prod",
-    "serverless:test": "cd serverless && npm test",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tests",
-    "lint": "eslint src tests",
-    "admin:promote": "ts-node src/scripts/promoteAdmin.ts"
+    "serverless:test": "cd serverless && npm test"
   },
   "keywords": [],
   "author": "",
@@ -79,5 +80,8 @@
   "overrides": {
     "mongodb": "^6.22.0"
   },
-  "private": true
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  }
 }
