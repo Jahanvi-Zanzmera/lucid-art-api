@@ -63,14 +63,6 @@ export interface ArtworkAsset {
     };
 }
 
-export type ArtworkOrientation = 'landscape - 16:9' | 'Portrait - 9:16' | 'Square - 1:1';
-
-// Model type options (matching frontend)
-export type ModelType = 'real-human-animal' | 'ai-generated-human-animal' | 'based-on-real-people' | 'mixed';
-
-// File size/resolution options (matching frontend)
-export type FileSizeOption = 'high-resolution-300ppi' | 'low-resolution-72ppi';
-
 export interface IArtwork {
     id: string; // mirror of _id as string
     artistId: Types.ObjectId; // ref → Users

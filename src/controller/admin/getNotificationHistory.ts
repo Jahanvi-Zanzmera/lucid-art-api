@@ -1,6 +1,5 @@
 import { Request, Response } from 'express';
 import Notification from '../../model/notification.model';
-import User from '../../model/user.model';
 import { asyncHandler } from '../../middleware/errorHandler';
 
 export const getNotificationHistoryController = asyncHandler(async (req: Request, res: Response) => {

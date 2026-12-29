@@ -3,7 +3,6 @@ import Artwork from '../../model/artwork.model';
 import Report from '../../model/report.model';
 import { asyncHandler } from '../../middleware/errorHandler';
 import { renameIdDeep } from '../../service/renameId';
-import mongoose from 'mongoose';
 
 export const getReviewQueueController = asyncHandler(async (req: Request, res: Response) => {
     try {

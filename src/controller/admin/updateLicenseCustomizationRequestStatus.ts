@@ -2,7 +2,6 @@ import { Request, Response } from 'express';
 import { validationResult } from 'express-validator';
 import mongoose from 'mongoose';
 import LicenseCustomizationRequest from '../../model/license-customization.model';
-import User from '../../model/user.model';
 import { UpdateLicenseCustomizationStatusBody } from '../../interface/license-customization.interface';
 import { renameIdDeep } from '../../service/renameId';
 import Notification from '../../model/notification.model';

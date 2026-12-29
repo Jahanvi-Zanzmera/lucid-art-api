@@ -13,13 +13,6 @@ export interface UploadResult {
     asset: ArtworkAsset;
 }
 
-export interface S3Config {
-    accessKeyId: string;
-    secretAccessKey: string;
-    region: string;
-    bucketName: string;
-}
-
 export interface FileMetadata {
     size?: number;
     lastModified?: Date;
@@ -34,14 +27,6 @@ export interface PresignedUrlOptions {
 
 export interface DeleteFileOptions {
     key: string;
-}
-
-export interface UploadOptions {
-    bucket: string;
-    key: string;
-    body: Buffer;
-    contentType: string;
-    metadata?: { [key: string]: string };
 }
 
 export interface PresignedUploadUrlOptions {

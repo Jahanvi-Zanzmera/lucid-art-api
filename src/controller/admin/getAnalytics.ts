@@ -1,5 +1,4 @@
 import { Request, Response } from 'express';
-import mongoose from 'mongoose';
 import User from '../../model/user.model';
 import Artwork from '../../model/artwork.model';
 import Report from '../../model/report.model';

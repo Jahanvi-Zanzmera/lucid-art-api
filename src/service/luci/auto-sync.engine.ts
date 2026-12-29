@@ -3,12 +3,12 @@ import { QdrantClient } from '@qdrant/js-client-rest';
 import AdvancedEmbeddingEngine from './advanced-embedding.engine';
 import { randomUUID } from 'crypto';
 import {
-  CATEGORY_OPTIONS,
-  CATEGORY_VECTOR_COLLECTION,
-  INDEXED_COLLECTIONS,
-  PUBLIC_VECTOR_MARKER,
-  getVectorTargets,
-  toPublicDocument,
+    CATEGORY_OPTIONS,
+    CATEGORY_VECTOR_COLLECTION,
+    INDEXED_COLLECTIONS,
+    PUBLIC_VECTOR_MARKER,
+    getVectorTargets,
+    toPublicDocument,
 } from './knowledgeBase';
 
 // ============================================================================

@@ -8,9 +8,9 @@ import { updateArtistProfileController } from "../controller/artist/updateArtist
 import { createArtworkAsyncController, getArtworkStatusController } from "../controller/artist/createArtworkAsync";
 
 // validation
-import { validateCreateArtwork, validateListMyArtworks, validateUpdateArtwork, validateUpdateArtworkStatus } from "../middleware/validation/artwork.validation";
+import { validateListMyArtworks, validateUpdateArtworkStatus } from "../middleware/validation/artwork.validation";
 import { validateListProjects, validateCreateProject, validateUpdateProject, validateDeleteProject, validateArchiveProject, validateUnarchiveProject } from "../middleware/validation/project.validation";
-import { createLicenseCustomizationRequestValidation, listOwnLicenseCustomizationRequestsValidation } from "../middleware/validation/license-customization.validation";
+import { listOwnLicenseCustomizationRequestsValidation } from "../middleware/validation/license-customization.validation";
 
 // middleware
 import { authenticateToken, authorizeRoles, optionalAuth } from "../middleware/utils/authMiddleware";

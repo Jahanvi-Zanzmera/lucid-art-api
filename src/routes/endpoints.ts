@@ -127,20 +127,9 @@ export const GET_NOTIFICATION_HISTORY = '/notifications/history';
 export const CREATE_CHECKOUT_INTENT = '/checkout/create-intent';
 export const CREATE_DIRECT_CHECKOUT_INTENT = '/checkout/create-direct-intent';
 export const CONFIRM_PAYMENT = '/checkout/confirm';
-export const GET_PAYMENT_STATUS = '/payments/:paymentId/status';
 export const STRIPE_WEBHOOK = '/webhooks/stripe';
 
 // admin payment management
 export const ADMIN_PLATFORM_SETTINGS = '/platform-settings';
 export const ADMIN_LIST_PAYMENTS = '/payments';
 export const ADMIN_GET_PAYMENT = '/payments/:paymentId';
-export const ADMIN_LIST_PAYOUTS = '/payouts';
-export const ADMIN_GET_PAYOUT = '/payouts/:payoutId';
-export const ADMIN_PROCESS_PAYOUT = '/payouts/:payoutId/process';
-export const ADMIN_LIST_REFUNDS = '/refunds';
-export const ADMIN_PROCESS_REFUND = '/refunds/:refundId/process';
-export const ADMIN_PAYMENT_ANALYTICS = '/payments/analytics';
-
-// artist stripe connect
-export const CREATE_STRIPE_CONNECT_ACCOUNT = '/stripe-connect/create-account';
-export const GET_STRIPE_CONNECT_LINK = '/stripe-connect/account-link';

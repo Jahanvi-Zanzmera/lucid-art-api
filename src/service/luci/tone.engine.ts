@@ -320,22 +320,6 @@ ${context ? `\nContext: ${context}` : ''}`
       filteredResponse: response
     };
   },
-
-  /**
-   * Get personality templates for different scenarios
-   */
-  getPersonalityTemplate(scenario: string): string {
-    const templates: Record<string, string> = {
-      greeting: "Hey there! 👋 I'm Luci, your AI art companion. Ready to explore some amazing artworks?",
-      farewell: "Great chatting with you! Come back soon for more art discoveries! ✨",
-      error: "Oops! Something went wonky on my end. Let me try that again! 🔧",
-      success: "Perfect! That worked beautifully! 🎨",
-      thinking: "Hmm, let me think about that for a moment... 🤔",
-      recommendation: "Based on what I know about you, I think you'll love this! 💫"
-    };
-
-    return templates[scenario] || '';
-  }
 };
 
 export default ToneEngine;

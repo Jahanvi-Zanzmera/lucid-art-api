@@ -1,32 +1,6 @@
 import { qdrantService } from "../../qdrant/qdrant.service";
 
 export const RAGEngine = {
-  // Get context for chat (simple version)
-  async getContext(
-    query: string,
-    role: "artist" | "buyer",
-    options?: {
-      maxTokens?: number;
-      minScore?: number;
-    }
-  ): Promise<{ context: string; sources: number; processingTime: number }> {
-    const startTime = Date.now();
-    const { maxTokens = 2000, minScore = 0.6 } = options || {};
-
-    try {
-      const context = await qdrantService.getRAGContext(query, role, { maxTokens, minScore });
-      const sources = context ? context.split('\n\n').length : 0;
-
-      return {
-        context,
-        sources,
-        processingTime: Date.now() - startTime,
-      };
-    } catch (error) {
-      console.error('[RAG Error]', error);
-      return { context: '', sources: 0, processingTime: 0 };
-    }
-  },
 
   // Full RAG with LangChain chain
   async askWithRAG(

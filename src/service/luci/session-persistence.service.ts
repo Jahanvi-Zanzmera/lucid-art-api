@@ -1,4 +1,3 @@
-import { randomUUID } from 'crypto';
 import LuciSessionModel, { ILuciSession } from '../../model/luciSession.model';
 import { luciMessageService } from './message.service';
 
@@ -149,76 +148,6 @@ class SessionPersistenceService {
     }
 
     /**
-     * Create a new session for a user
-     */
-    async createSession(userId: string, userRole: string): Promise<SessionData> {
-        const threadId = await luciMessageService.getOrCreateThread(userId);
-
-        const session: SessionData = {
-            userId,
-            role: userRole,
-            threadId,
-            history: [],
-            artworksViewed: [],
-            searches: [],
-            interactionCount: 0,
-            lastActive: new Date(),
-            preferences: {
-                sassinessLevel: 'minimal',
-                interactionStyle: 'friendly',
-            },
-            memory: {
-                keyFacts: [],
-                frequentTopics: [],
-            },
-        };
-
-        await this.saveSession(session);
-        return session;
-    }
-
-    /**
-     * Update session activity
-     */
-    async updateActivity(userId: string, updates: Partial<SessionData>): Promise<void> {
-        try {
-            const updateDoc: any = {
-                lastActive: new Date(),
-            };
-
-            if (updates.interactionCount !== undefined) {
-                updateDoc.interactionCount = updates.interactionCount;
-            }
-
-            if (updates.artworksViewed) {
-                updateDoc['context.artworksViewed'] = updates.artworksViewed.slice(-10);
-            }
-
-            if (updates.searches) {
-                updateDoc['context.searches'] = updates.searches.slice(-10);
-            }
-
-            if (updates.lastImageDescription) {
-                updateDoc['context.lastImageDescription'] = updates.lastImageDescription;
-            }
-
-            if (updates.lastVideoDescription) {
-                updateDoc['context.lastVideoDescription'] = updates.lastVideoDescription;
-            }
-
-            await LuciSessionModel.findOneAndUpdate(
-                { userId },
-                { $set: updateDoc }
-            );
-
-            // Invalidate cache
-            this.sessionCache.delete(userId);
-        } catch (error) {
-            console.error('[SessionPersistenceService] Error updating activity:', error);
-        }
-    }
-
-    /**
      * Clear session (logout)
      */
     async clearSession(userId: string): Promise<void> {
@@ -231,78 +160,6 @@ class SessionPersistenceService {
         } catch (error) {
             console.error('[SessionPersistenceService] Error clearing session:', error);
         }
-    }
-
-    /**
-     * Get session stats for admin
-     */
-    async getActiveSessionStats(): Promise<{
-        totalActiveSessions: number;
-        byRole: { role: string; count: number }[];
-        recentlyActive: number;
-    }> {
-        try {
-            const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
-
-            const stats = await LuciSessionModel.aggregate([
-                { $match: { isActive: true } },
-                {
-                    $facet: {
-                        total: [{ $count: 'count' }],
-                        byRole: [
-                            { $group: { _id: '$userRole', count: { $sum: 1 } } }
-                        ],
-                        recentlyActive: [
-                            { $match: { lastActive: { $gte: oneDayAgo } } },
-                            { $count: 'count' }
-                        ]
-                    }
-                }
-            ]);
-
-            const result = stats[0];
-            return {
-                totalActiveSessions: result.total[0]?.count || 0,
-                byRole: result.byRole.map((r: any) => ({ role: r._id, count: r.count })),
-                recentlyActive: result.recentlyActive[0]?.count || 0,
-            };
-        } catch (error) {
-            console.error('[SessionPersistenceService] Error getting stats:', error);
-            return {
-                totalActiveSessions: 0,
-                byRole: [],
-                recentlyActive: 0,
-            };
-        }
-    }
-
-    /**
-     * Clean up stale sessions
-     */
-    async cleanupStaleSessions(olderThanDays: number = 30): Promise<number> {
-        try {
-            const cutoffDate = new Date(Date.now() - olderThanDays * 24 * 60 * 60 * 1000);
-
-            const result = await LuciSessionModel.updateMany(
-                {
-                    lastActive: { $lt: cutoffDate },
-                    isActive: true,
-                },
-                { $set: { isActive: false } }
-            );
-
-            return result.modifiedCount;
-        } catch (error) {
-            console.error('[SessionPersistenceService] Error cleaning up sessions:', error);
-            return 0;
-        }
-    }
-
-    /**
-     * Clear cache
-     */
-    clearCache(): void {
-        this.sessionCache.clear();
     }
 }
 

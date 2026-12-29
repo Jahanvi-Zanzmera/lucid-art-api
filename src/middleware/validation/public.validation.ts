@@ -1,6 +1,4 @@
 import { query } from 'express-validator';
-
-const orientations = ['landscape', 'portrait', 'square', 'panorama'];
 const sortOptions = ['newest', 'popular', 'trending', 'relevance'];
 
 export const validatePublicArtworks = [

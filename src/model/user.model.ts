@@ -1,5 +1,5 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
-import { IUser, UserRole, UserStatus, SocialLinks, PayoutDetails } from '@interface/user.interface';
+import { IUser, UserRole, UserStatus, PayoutDetails } from '@interface/user.interface';
 
 interface IUserDocument extends Omit<IUser, 'id'>, Document { }
 

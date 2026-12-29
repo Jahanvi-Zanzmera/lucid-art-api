@@ -7,7 +7,6 @@ import { Queue, Worker, Job } from 'bullmq';
 import { getIORedisClient } from './redisClient';
 import { createAssetsFromS3Keys, checkAndUpdateWatermarkedImages } from '../aws/s3Service';
 import Artwork from '../../model/artwork.model';
-import { Types } from 'mongoose';
 
 // Queue name
 const QUEUE_NAME = 'artwork-creation';
@@ -175,15 +174,5 @@ export function createArtworkWorker(): Worker<ArtworkCreationJobData, ArtworkCre
     });
 
     return worker;
-}
-
-/**
- * Close queue and worker (for graceful shutdown)
- */
-export async function closeArtworkQueue(): Promise<void> {
-    if (artworkQueue) {
-        await artworkQueue.close();
-        artworkQueue = null;
-    }
 }
 

@@ -48,7 +48,7 @@ import {
 import { validateCreateQuestionnaireQuestion, validateUpdateQuestionnaireQuestion } from "../middleware/validation/questionnaire.validation";
 
 import { validateListUsers } from "../middleware/validation/user.validation";
-import { validateListAllArtworks, validateListReports } from "../middleware/validation/admin.validation";
+import { validateListReports } from "../middleware/validation/admin.validation";
 import {
     createLicenseConfigValidation,
     updateLicenseConfigValidation,

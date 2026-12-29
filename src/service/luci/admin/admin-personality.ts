@@ -95,15 +95,6 @@ export function getAdminSystemPrompt(context?: {
 }
 
 /**
- * Admin greeting responses
- */
-export const ADMIN_GREETINGS = [
-    "Hello! I'm ready to help you with platform insights. What would you like to know?",
-    "Hi there! Ready to dive into the data. What can I look up for you?",
-    "Good to see you! I have the latest platform stats ready. What would you like to check?",
-];
-
-/**
  * Get admin greeting based on time of day
  */
 export function getAdminGreeting(): string {

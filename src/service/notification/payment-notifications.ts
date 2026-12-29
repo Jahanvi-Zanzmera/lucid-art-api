@@ -3,7 +3,6 @@ import UserModel from '../../model/user.model';
 import ArtworkModel from '../../model/artwork.model';
 import LicenseModel from '../../model/license.model';
 import { IPayment } from '../../interface/payment.interface';
-import { Types } from 'mongoose';
 
 /**
  * Create a system notification for the buyer about their purchase

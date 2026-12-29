@@ -99,14 +99,6 @@ export const authorizeRoles = (...roles: UserRole[]) => {
 export const isSelfOrAdmin = (req: Request, userId: unknown): boolean =>
     !!req.authUser && (req.authUser.role === 'admin' || String(req.authUser._id) === String(userId));
 
-/** Restricts a `/:userId` route to that user or an admin. Use after `authenticateToken`. */
-export const authorizeSelfOrAdmin = (req: Request, res: Response, next: NextFunction) => {
-    if (!isSelfOrAdmin(req, req.params.userId)) {
-        return res.status(403).json({ success: false, message: 'Forbidden', data: [] });
-    }
-    next();
-};
-
 /**
  * Guards routes that also serve guests. An account id is only accepted from that account or an admin;
  * anything else is a guest id that the client generated for itself.

@@ -1,4 +1,4 @@
-import { check, body, query } from "express-validator";
+import { body, query } from "express-validator";
 
 export const validateUpdateProfile = [
     body('username')

@@ -1,5 +1,4 @@
 import { Request, Response } from 'express';
-import { validationResult } from 'express-validator';
 import LuciPreferences, { DEFAULT_LUCI_PREFERENCES } from '../../model/luciPreferences.model';
 import { asyncHandler } from '../../middleware/errorHandler';
 

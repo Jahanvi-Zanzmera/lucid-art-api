@@ -1,7 +1,6 @@
 import { Request, Response } from 'express';
 import { validationResult } from 'express-validator';
 import User from '../../model/user.model';
-import { SocialLinks } from '../../interface/user.interface';
 import { renameId } from '../../service/renameId';
 
 export const updateProfileController = async (req: Request, res: Response) => {

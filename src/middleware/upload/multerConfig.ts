@@ -37,13 +37,4 @@ export const uploadSingle = upload.single('file');
 // Middleware for multiple files upload
 export const uploadMultiple = upload.array('files', 20);
 
-// Middleware for mixed file uploads (images and videos)
-export const uploadMixed = upload.fields([
-    { name: 'images', maxCount: 10 },
-    { name: 'videos', maxCount: 10 }
-]);
-
-// Middleware for sample work files (dynamic field names)
-export const uploadSampleWorks = upload.any();
-
 export default upload;

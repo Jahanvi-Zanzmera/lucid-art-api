@@ -1,5 +1,4 @@
 import { Request, Response } from 'express';
-import { validationResult } from 'express-validator';
 import NotificationPreferences, { DEFAULT_ARTIST_PREFERENCES } from '../../model/notificationPreferences.model';
 import { asyncHandler } from '../../middleware/errorHandler';
 

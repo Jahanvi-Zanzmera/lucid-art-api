@@ -3,7 +3,6 @@ import { validationResult } from 'express-validator';
 import Project from '../../../model/project.model';
 import { renameId } from '../../../service/renameId';
 import { uploadSingleFileToS3, createAssetFromS3Key } from '../../../service/aws/s3Service';
-import { Types } from 'mongoose';
 
 export const createProjectController = async (req: Request, res: Response) => {
     const errors = validationResult(req);

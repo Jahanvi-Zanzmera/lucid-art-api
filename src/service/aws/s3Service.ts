@@ -1,18 +1,10 @@
 import AWS from 'aws-sdk';
 import { randomUUID } from 'crypto';
 import path from 'path';
-import type { Express } from 'express';
 import {
     UploadFileParams,
-    UploadResult,
-    FileMetadata,
-    PresignedUrlOptions,
-    DeleteFileOptions,
-    PresignedUploadUrlOptions,
-    PresignedUploadUrlResult,
-    MultipartUploadInitOptions,
-    MultipartUploadInitResult,
-    CompleteMultipartUploadOptions
+    UploadResult, PresignedUrlOptions, PresignedUploadUrlOptions,
+    PresignedUploadUrlResult
 } from './types';
 import { ArtworkAsset, AssetTechnicalMetadata } from '../../interface/artwork.interface';
 
@@ -158,16 +150,6 @@ export async function invokeWatermarkLambda(keys: string[], bucketName?: string,
 
         return { success: false, error: error.message || 'Unknown error' };
     }
-}
-
-/**
- * Test the watermark Lambda invocation (for debugging)
- * This invokes the Lambda synchronously and returns the result
- * @param key Single S3 key to test watermarking
- * @returns Result of the Lambda invocation
- */
-export async function testWatermarkLambda(key: string): Promise<{ success: boolean; error?: string; result?: any }> {
-    return invokeWatermarkLambda([key], undefined, true); // waitForResult = true
 }
 
 /**
@@ -452,28 +434,6 @@ function extractMp4Info(buffer: Buffer): { width?: number; height?: number; code
 }
 
 /**
- * Format technical metadata for display
- * Returns a string like "1920 x 1080 px · 300 dpi · RGB"
- */
-export function formatTechnicalMetadata(metadata: AssetTechnicalMetadata): string {
-    const parts: string[] = [];
-
-    if (metadata.width && metadata.height) {
-        parts.push(`${metadata.width} x ${metadata.height} px`);
-    }
-
-    if (metadata.dpi) {
-        parts.push(`${metadata.dpi} dpi`);
-    }
-
-    if (metadata.colorSpace) {
-        parts.push(metadata.colorSpace);
-    }
-
-    return parts.join(' · ');
-}
-
-/**
  * Generate a base S3 URL (non-expiring) for an object
  * This URL is permanent and doesn't require signing
  * Note: The bucket must have appropriate public access or CloudFront distribution for these URLs to work
@@ -490,26 +450,6 @@ export function generateBaseS3Url(key: string): string {
 
     // Generate virtual-hosted-style URL: https://bucket-name.s3.region.amazonaws.com/key
     return `https://${bucketName}.s3.${region}.amazonaws.com/${key}`;
-}
-
-/**
- * Extract the S3 key from a URL (handles both pre-signed and base URLs)
- * @param url The S3 URL (pre-signed or base)
- * @returns The S3 object key
- */
-export function extractS3KeyFromUrl(url: string): string | null {
-    if (!url) return null;
-
-    try {
-        const urlObj = new URL(url);
-        // Remove leading slash from pathname
-        let key = urlObj.pathname.startsWith('/') ? urlObj.pathname.slice(1) : urlObj.pathname;
-        // Decode URI components (handles %20, etc.)
-        key = decodeURIComponent(key);
-        return key;
-    } catch {
-        return null;
-    }
 }
 
 /**
@@ -531,7 +471,6 @@ export function cleanS3Url(url: string): string {
 
 // Cached S3 client and detected region to avoid repeated resolution
 let cachedS3Client: AWS.S3 | null = null;
-let cachedBucketRegion: string | null = null;
 
 function getTrimmedEnv(name: string): string | undefined {
     const v = process.env[name];
@@ -573,36 +512,6 @@ function createS3Client(region: string): AWS.S3 {
         // Enable S3 Transfer Acceleration only if explicitly allowed and bucket is enabled for acceleration
         useAccelerateEndpoint
     });
-}
-
-async function resolveBucketRegion(bucketName: string): Promise<string> {
-    // Always respect explicit region if provided
-    const explicit = getTrimmedEnv('REGION') || getTrimmedEnv('AWS_REGION');
-    if (explicit) {
-        return explicit;
-    }
-
-    // If no explicit region, try to resolve from bucket location
-    if (cachedBucketRegion) return cachedBucketRegion;
-
-    // REGION env var should be set, but if not, try to discover from bucket
-    // Use us-west-2 as the discovery region since that's where the bucket is
-    const discoveryRegion = 'us-west-2';
-    const discoveryClient = createS3Client(discoveryRegion);
-    try {
-        const loc = await discoveryClient.getBucketLocation({ Bucket: bucketName }).promise();
-        let region = (loc.LocationConstraint as string | undefined);
-        if (!region) {
-            // If bucket location is null/undefined, it's in us-east-1, but we use us-west-2
-            region = 'us-west-2';
-        }
-        if (region === 'EU') region = 'eu-west-1'; // historical alias
-        cachedBucketRegion = region;
-        return region;
-    } catch {
-        // If discovery fails, return us-west-2 (the configured region)
-        return 'us-west-2';
-    }
 }
 
 async function getS3(): Promise<AWS.S3> {
@@ -860,27 +769,6 @@ export async function uploadSingleFileToS3(
 }
 
 /**
- * Delete a file from S3
- */
-export async function deleteFileFromS3(options: DeleteFileOptions): Promise<void> {
-    const { key } = options;
-    if (!process.env.BUCKET_NAME) {
-        throw new Error('AWS bucket name not configured.');
-    }
-
-    try {
-        const s3Client = await getS3();
-        await s3Client.deleteObject({
-            Bucket: process.env.BUCKET_NAME,
-            Key: key
-        }).promise();
-    } catch (error) {
-        console.error('S3 delete error:', error);
-        throw new Error(`Failed to delete file: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    }
-}
-
-/**
  * Generate a presigned URL for file access
  */
 export async function generatePresignedUrl(options: PresignedUrlOptions): Promise<string> {
@@ -1048,161 +936,6 @@ export async function generatePresignedUploadUrl(options: PresignedUploadUrlOpti
     } catch (error) {
         console.error('Presigned upload URL generation error:', error);
         throw new Error(`Failed to generate presigned upload URL: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    }
-}
-
-/**
- * Initialize a multipart upload and return presigned URLs for each part
- */
-export async function initializeMultipartUpload(options: MultipartUploadInitOptions): Promise<MultipartUploadInitResult> {
-    const { key, contentType, metadata = {} } = options;
-
-    if (!process.env.BUCKET_NAME) {
-        throw new Error('AWS bucket name not configured.');
-    }
-
-    try {
-        const s3Client = await getS3();
-
-        // Prepare metadata
-        const sanitizedMetadata: { [key: string]: string } = {};
-        Object.entries(metadata).forEach(([k, v]) => {
-            sanitizedMetadata[k] = sanitizeMetadataValue(v);
-        });
-
-        // Initialize multipart upload
-        const multipartParams = {
-            Bucket: process.env.BUCKET_NAME,
-            Key: key,
-            ContentType: contentType,
-            Metadata: sanitizedMetadata,
-            ServerSideEncryption: 'AES256',
-            CacheControl: 'max-age=31536000'
-        };
-
-        const multipartUpload = await s3Client.createMultipartUpload(multipartParams).promise();
-        const uploadId = multipartUpload.UploadId!;
-
-        // For large files, we'll generate presigned URLs on-demand per part
-        // Return the uploadId and key so the client can request part URLs
-        return {
-            uploadId,
-            key,
-            parts: [] // Parts will be generated on-demand
-        };
-    } catch (error) {
-        console.error('Multipart upload initialization error:', error);
-        throw new Error(`Failed to initialize multipart upload: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    }
-}
-
-/**
- * Generate a presigned URL for uploading a specific part of a multipart upload
- */
-export async function generateMultipartUploadPartUrl(
-    key: string,
-    uploadId: string,
-    partNumber: number,
-    expiresIn: number = 3600
-): Promise<string> {
-    if (!process.env.BUCKET_NAME) {
-        throw new Error('AWS bucket name not configured.');
-    }
-
-    try {
-        const s3Client = await getS3();
-        const bucketName = process.env.BUCKET_NAME;
-        // Always use REGION env var - must be set to us-west-2
-        // Force us-west-2 to prevent any wrong regions
-        let region = getTrimmedEnv('REGION') || getTrimmedEnv('AWS_REGION') || 'us-west-2';
-        if (region !== 'us-west-2') {
-            console.warn(`⚠️ REGION is '${region}', forcing to us-west-2`);
-            region = 'us-west-2';
-        }
-
-        const url = await s3Client.getSignedUrlPromise('uploadPart', {
-            Bucket: bucketName,
-            Key: key,
-            UploadId: uploadId,
-            PartNumber: partNumber,
-            Expires: expiresIn
-        });
-
-        // Validate URL format - MUST use regional endpoint for CORS to work
-        // Check for global endpoint (WRONG - doesn't support CORS)
-        const isGlobalEndpoint = url.includes('s3.amazonaws.com') &&
-            !url.includes(`${bucketName}.s3.`);
-
-        if (isGlobalEndpoint) {
-            console.error('❌ Invalid presigned multipart part URL format - Global endpoint detected:', url);
-            console.error(`   Global endpoints (s3.amazonaws.com) do NOT support CORS!`);
-            console.error(`   Bucket: ${bucketName}`);
-            throw new Error(`Invalid presigned URL format. Global endpoints (s3.amazonaws.com) do not support CORS. The URL must use a regional endpoint format like: https://${bucketName}.s3.<region>.amazonaws.com`);
-        }
-
-        // Log the generated URL for debugging
-
-        return url;
-    } catch (error) {
-        console.error('Multipart part URL generation error:', error);
-        throw new Error(`Failed to generate multipart part URL: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    }
-}
-
-/**
- * Complete a multipart upload
- */
-export async function completeMultipartUpload(options: CompleteMultipartUploadOptions): Promise<{ key: string; url: any }> {
-    const { key, uploadId, parts } = options;
-
-    if (!process.env.BUCKET_NAME) {
-        throw new Error('AWS bucket name not configured.');
-    }
-
-    try {
-        const s3Client = await getS3();
-
-        const result: any = await s3Client.completeMultipartUpload({
-            Bucket: process.env.BUCKET_NAME,
-            Key: key,
-            UploadId: uploadId,
-            MultipartUpload: {
-                Parts: parts.sort((a, b) => a.PartNumber - b.PartNumber)
-            }
-        }).promise();
-
-        // Clean the URL to remove any query parameters
-        const cleanUrl = cleanS3Url(result.Location);
-
-        return {
-            key,
-            url: cleanUrl
-        };
-    } catch (error) {
-        console.error('Multipart upload completion error:', error);
-        throw new Error(`Failed to complete multipart upload: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    }
-}
-
-/**
- * Abort a multipart upload
- */
-export async function abortMultipartUpload(key: string, uploadId: string): Promise<void> {
-    if (!process.env.BUCKET_NAME) {
-        throw new Error('AWS bucket name not configured.');
-    }
-
-    try {
-        const s3Client = await getS3();
-
-        await s3Client.abortMultipartUpload({
-            Bucket: process.env.BUCKET_NAME,
-            Key: key,
-            UploadId: uploadId
-        }).promise();
-    } catch (error) {
-        console.error('Multipart upload abortion error:', error);
-        throw new Error(`Failed to abort multipart upload: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
 }
 
@@ -1375,33 +1108,6 @@ export async function createAssetsFromS3Keys(
 }
 
 /**
- * Get file metadata from S3
- */
-export async function getFileMetadata(key: string): Promise<FileMetadata> {
-    if (!process.env.BUCKET_NAME) {
-        throw new Error('AWS bucket name not configured.');
-    }
-
-    try {
-        const s3Client = await getS3();
-        const result = await s3Client.headObject({
-            Bucket: process.env.BUCKET_NAME,
-            Key: key
-        }).promise();
-
-        return {
-            size: result.ContentLength,
-            lastModified: result.LastModified,
-            contentType: result.ContentType,
-            metadata: result.Metadata
-        };
-    } catch (error) {
-        console.error('S3 metadata error:', error);
-        throw new Error(`Failed to get file metadata: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    }
-}
-
-/**
  * Check if a watermarked version of an image or video exists and update the asset with watermarked info
  * IMPORTANT: This stores the BASE URL (non-expiring) in the database, not a pre-signed URL
  * @param asset The artwork asset to check and update
@@ -1538,33 +1244,6 @@ export async function updateWatermarkedUrls(assets: ArtworkAsset[]): Promise<Art
             return asset;
         })
     );
-}
-
-/**
- * Generate a fresh pre-signed URL for a watermarked asset (for serving to clients)
- * Use this when you need to serve the watermarked image to a client
- * @param asset The artwork asset
- * @param expiresIn Expiration time in seconds (default: 1 hour)
- * @returns Pre-signed URL for the watermarked asset, or undefined if not available
- */
-export async function getWatermarkedPresignedUrl(asset: ArtworkAsset, expiresIn: number = 3600): Promise<string | undefined> {
-    if (!asset.watermarkedKey) {
-        return undefined;
-    }
-
-    try {
-        // Check if the watermarked file exists
-        const s3Client = await getS3();
-        await s3Client.headObject({
-            Bucket: process.env.BUCKET_NAME || '',
-            Key: asset.watermarkedKey
-        }).promise();
-
-        // Generate fresh pre-signed URL
-        return await generatePresignedUrl({ key: asset.watermarkedKey, expiresIn });
-    } catch (error) {
-        return undefined;
-    }
 }
 
 /**

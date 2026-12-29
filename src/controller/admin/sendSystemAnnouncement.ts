@@ -6,7 +6,6 @@ import { sendEmailViaBrevo } from '../../service/email/brevo';
 import { escapeHtml } from '../../utils/html';
 import { asyncHandler } from '../../middleware/errorHandler';
 import { shouldSendNotification } from '../../service/notificationPreferences.service';
-import { Types } from 'mongoose';
 
 interface SendAnnouncementBody {
     title: string;

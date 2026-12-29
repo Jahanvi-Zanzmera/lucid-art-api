@@ -1,7 +1,6 @@
 import { Request, Response } from 'express';
 import PaymentModel from '../../../model/payment.model';
 import LicenseAssignmentModel from '../../../model/license-assignment.model';
-import ArtworkModel from '../../../model/artwork.model';
 import { renameIdDeep } from '../../../service/renameId';
 
 export const getOrderHistoryController = async (req: Request, res: Response) => {

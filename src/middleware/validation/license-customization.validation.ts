@@ -1,7 +1,5 @@
 import { body, param, query } from 'express-validator';
 import mongoose from 'mongoose';
-
-const licenseTypes = ['personal', 'commercial', 'exclusive'];
 const requestStatuses = ['pending', 'in_review', 'approved', 'rejected', 'completed'];
 const requestTypes = ['new_license', 'update_license', 'other'];
 const priorities = ['low', 'medium', 'high'];

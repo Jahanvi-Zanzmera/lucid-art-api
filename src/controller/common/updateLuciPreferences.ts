@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { validationResult } from 'express-validator';
-import LuciPreferences, { DEFAULT_LUCI_PREFERENCES } from '../../model/luciPreferences.model';
+import LuciPreferences from '../../model/luciPreferences.model';
 import { asyncHandler } from '../../middleware/errorHandler';
 
 export const updateLuciPreferencesController = asyncHandler(async (req: Request, res: Response) => {

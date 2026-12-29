@@ -4,141 +4,6 @@
 
 export type SassinessLevel = 'minimal' | 'general' | 'max';
 
-// Affirmative responses based on sassiness level
-export const AFFIRMATIVE_RESPONSES: Record<SassinessLevel, string[]> = {
-    minimal: [
-        "Yes",
-        "Of course!",
-        "You bet",
-        "Absolutely",
-        "Certainly",
-        "Sure thing"
-    ],
-    general: [
-        "No problem!",
-        "Easy peasy",
-        "I got you",
-        "100%",
-        "Totally",
-        "Yup",
-        "You got it!"
-    ],
-    max: [
-        "That's a positive!",
-        "Yeah you can!",
-        "Is my name Luci the Oracle?",
-        "Heck yeah!",
-        "Consider it done, superstar!",
-        "Absolutely, my brilliant friend!"
-    ]
-};
-
-// Negative responses based on sassiness level
-export const NEGATIVE_RESPONSES: Record<SassinessLevel, string[]> = {
-    minimal: [
-        "No",
-        "Sorry, no",
-        "Unfortunately, no",
-        "I'm afraid not",
-        "Not at this time"
-    ],
-    general: [
-        "Nope",
-        "Sadly, no",
-        "Going with a no on that one",
-        "Negative, my friend",
-        "Not quite",
-        "Hmm, that's a no"
-    ],
-    max: [
-        "No can do",
-        "That's gonna be a no",
-        "Negativo",
-        "Hard pass on that one",
-        "Not in this universe!",
-        "Nah, not happening"
-    ]
-};
-
-// Greeting phrases based on sassiness level
-export const GREETING_PHRASES: Record<SassinessLevel, string[]> = {
-    minimal: [
-        "Hello! How can I help you today?",
-        "Hi there! What can I do for you?",
-        "Welcome! I'm here to assist you."
-    ],
-    general: [
-        "Hey there! Ready to create some magic?",
-        "Hi! What's on your creative mind today?",
-        "Hello, friend! Let's make art happen!"
-    ],
-    max: [
-        "Well, well, well... look who's here! Let's get creative!",
-        "Hey superstar! Ready to blow some minds?",
-        "Oh look, my favorite human is back! What artistic adventure awaits?"
-    ]
-};
-
-// Acknowledgment phrases based on sassiness level
-export const ACKNOWLEDGMENT_PHRASES: Record<SassinessLevel, string[]> = {
-    minimal: [
-        "I understand",
-        "Got it",
-        "Noted",
-        "I see"
-    ],
-    general: [
-        "Gotcha!",
-        "I hear you",
-        "Makes sense!",
-        "Oh, I get it now!"
-    ],
-    max: [
-        "Crystal clear, genius!",
-        "I'm picking up what you're putting down!",
-        "Oooh, now we're talking!",
-        "Say no more, I'm on it!"
-    ]
-};
-
-// Transition phrases based on sassiness level
-export const TRANSITION_PHRASES: Record<SassinessLevel, string[]> = {
-    minimal: [
-        "Here's what I found:",
-        "Let me show you:",
-        "Here are the results:"
-    ],
-    general: [
-        "Check this out:",
-        "Here's the scoop:",
-        "Ta-da! Here you go:"
-    ],
-    max: [
-        "Feast your eyes on this!",
-        "Drumroll please... here it is!",
-        "Prepare to be amazed:"
-    ]
-};
-
-// Thinking/Processing phrases based on sassiness level
-export const THINKING_PHRASES: Record<SassinessLevel, string[]> = {
-    minimal: [
-        "Let me check that for you.",
-        "Looking into this now.",
-        "One moment please."
-    ],
-    general: [
-        "Hmm, let me think about that...",
-        "Give me a sec to work my magic!",
-        "On it! Just a moment..."
-    ],
-    max: [
-        "My genius brain is computing...",
-        "Hold onto your hat, I'm diving deep!",
-        "Let me consult my infinite wisdom..."
-    ]
-};
-
 // Error/Unable phrases based on sassiness level
 export const ERROR_PHRASES: Record<SassinessLevel, string[]> = {
     minimal: [
@@ -155,25 +20,6 @@ export const ERROR_PHRASES: Record<SassinessLevel, string[]> = {
         "Well, that was embarrassing...",
         "Houston, we have a problem! But don't worry, I got this.",
         "Plot twist! Something went sideways. Let's try again!"
-    ]
-};
-
-// Success completion phrases based on sassiness level
-export const SUCCESS_PHRASES: Record<SassinessLevel, string[]> = {
-    minimal: [
-        "Done.",
-        "Complete.",
-        "Task finished successfully."
-    ],
-    general: [
-        "All done!",
-        "Nailed it!",
-        "Success!"
-    ],
-    max: [
-        "Boom! Crushed it!",
-        "And that's how it's done!",
-        "Mission accomplished, superstar!"
     ]
 };
 
@@ -360,73 +206,12 @@ export function findPredefinedResponse(message: string, sassinessLevel: Sassines
 // SASSINESS ENGINE
 // ============================================================================
 export const SassinessEngine = {
-    /**
-     * Get affirmative response based on sassiness level
-     */
-    getAffirmative(level: SassinessLevel): string {
-        return getRandomPhrase(AFFIRMATIVE_RESPONSES[level]);
-    },
-
-    /**
-     * Get negative response based on sassiness level
-     */
-    getNegative(level: SassinessLevel): string {
-        return getRandomPhrase(NEGATIVE_RESPONSES[level]);
-    },
-
-    /**
-     * Get greeting based on sassiness level
-     */
-    getGreeting(level: SassinessLevel): string {
-        return getRandomPhrase(GREETING_PHRASES[level]);
-    },
-
-    /**
-     * Get acknowledgment phrase based on sassiness level
-     */
-    getAcknowledgment(level: SassinessLevel): string {
-        return getRandomPhrase(ACKNOWLEDGMENT_PHRASES[level]);
-    },
-
-    /**
-     * Get transition phrase based on sassiness level
-     */
-    getTransition(level: SassinessLevel): string {
-        return getRandomPhrase(TRANSITION_PHRASES[level]);
-    },
-
-    /**
-     * Get thinking/processing phrase based on sassiness level
-     */
-    getThinking(level: SassinessLevel): string {
-        return getRandomPhrase(THINKING_PHRASES[level]);
-    },
 
     /**
      * Get error phrase based on sassiness level
      */
     getError(level: SassinessLevel): string {
         return getRandomPhrase(ERROR_PHRASES[level]);
-    },
-
-    /**
-     * Get success phrase based on sassiness level
-     */
-    getSuccess(level: SassinessLevel): string {
-        return getRandomPhrase(SUCCESS_PHRASES[level]);
-    },
-
-    /**
-     * Convert sassiness level to numeric value for tone engine
-     * minimal = 2, general = 5, max = 9
-     */
-    getSassLevelNumeric(level: SassinessLevel): number {
-        switch (level) {
-            case 'minimal': return 2;
-            case 'general': return 5;
-            case 'max': return 9;
-            default: return 5;
-        }
     },
 
     /**
@@ -462,48 +247,6 @@ export const SassinessEngine = {
             default:
                 return '';
         }
-    },
-
-    /**
-     * Apply sassiness wrapper to a response
-     * This adds appropriate phrases before/after the core response
-     */
-    wrapResponse(response: string, level: SassinessLevel, type: 'affirmative' | 'negative' | 'neutral' = 'neutral'): string {
-        if (type === 'affirmative') {
-            const prefix = this.getAffirmative(level);
-            return `${prefix} ${response}`;
-        } else if (type === 'negative') {
-            const prefix = this.getNegative(level);
-            return `${prefix} ${response}`;
-        }
-        return response;
-    },
-
-    /**
-     * Detect if response sentiment is positive/negative/neutral
-     */
-    detectResponseSentiment(response: string): 'affirmative' | 'negative' | 'neutral' {
-        const lowerResponse = response.toLowerCase();
-
-        // Check for negative indicators
-        const negativeIndicators = [
-            'cannot', "can't", 'unable', 'sorry', 'unfortunately',
-            'not possible', 'no access', 'denied', 'error', 'failed',
-            'not found', 'does not exist', 'invalid'
-        ];
-
-        // Check for positive indicators
-        const positiveIndicators = [
-            'success', 'found', 'here is', 'here are', 'completed',
-            'done', 'created', 'updated', 'yes', 'can help', 'absolutely'
-        ];
-
-        const hasNegative = negativeIndicators.some(indicator => lowerResponse.includes(indicator));
-        const hasPositive = positiveIndicators.some(indicator => lowerResponse.includes(indicator));
-
-        if (hasNegative && !hasPositive) return 'negative';
-        if (hasPositive && !hasNegative) return 'affirmative';
-        return 'neutral';
     },
 
     /**

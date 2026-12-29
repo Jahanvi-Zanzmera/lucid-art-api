@@ -2,7 +2,6 @@ import { withPublicAssets } from '../artwork/publicAssets';
 import mongoose from 'mongoose';
 import ArtworkModel from '../../model/artwork.model';
 import UserBehaviorModel from '../../model/userBehavior.model';
-import CartModel from '../../model/cart.model';
 import PaymentModel from '../../model/payment.model';
 
 // ============================================================================
@@ -333,56 +332,6 @@ export const RecommendationEngine = {
 
     return Math.min(score, 1.0);
   },
-
-  /**
-   * Get artist recommendations (for buyers to follow)
-   */
-  async getArtistRecommendations(
-    userId: string,
-    limit: number = 5
-  ): Promise<any[]> {
-    try {
-      const userBehavior = await UserBehaviorModel.findOne({ userId });
-      if (!userBehavior) return [];
-
-      // Get artists of artworks user viewed
-      const viewedArtworkIds = userBehavior.artworkViews
-        ?.map((v: any) => new mongoose.Types.ObjectId(v.artworkId)) || [];
-
-      const viewedArtworks = await ArtworkModel
-        .find({ _id: { $in: viewedArtworkIds } })
-        .distinct('artistId');
-
-      // Find similar artists based on their artwork styles
-      const recommendedArtists = await ArtworkModel.aggregate([
-        {
-          $match: {
-            status: 'published',
-            artistId: { $nin: viewedArtworks }
-          }
-        },
-        {
-          $group: {
-            _id: '$artistId',
-            artworkCount: { $sum: 1 },
-            totalViews: { $sum: '$viewsCount' },
-            totalSaves: { $sum: '$savesCount' }
-          }
-        },
-        {
-          $sort: { totalViews: -1, artworkCount: -1 }
-        },
-        {
-          $limit: limit
-        }
-      ]);
-
-      return recommendedArtists;
-    } catch (error) {
-      console.error('[Artist Recommendation Error]', error);
-      return [];
-    }
-  }
 };
 
 export default RecommendationEngine;

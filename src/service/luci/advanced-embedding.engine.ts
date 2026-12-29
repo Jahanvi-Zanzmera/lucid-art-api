@@ -1,6 +1,5 @@
 import { OpenAIEmbeddings } from '@langchain/openai';
 import { RecursiveCharacterTextSplitter } from '@langchain/textsplitters';
-import { Document } from '@langchain/core/documents';
 
 // ============================================================================
 // ADVANCED EMBEDDING ENGINE - High Accuracy Document Processing

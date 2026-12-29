@@ -54,25 +54,3 @@ export const shouldSendNotification = async (
     }
 };
 
-/**
- * Batch check multiple notification preferences
- * @param userId - User ID
- * @param checks - Array of {channel, category} to check
- * @returns Object with results for each check
- */
-export const checkNotificationPreferences = async (
-    userId: Types.ObjectId,
-    checks: Array<{ channel: NotificationChannel; category: NotificationCategory }>
-): Promise<Record<string, boolean>> => {
-    const preferences = await getUserNotificationPreferences(userId);
-    const results: Record<string, boolean> = {};
-
-    for (const check of checks) {
-        const key = `${check.channel}.${check.category}`;
-        const channelPrefs = preferences.preferences[check.channel];
-        results[key] = channelPrefs?.[check.category] === true;
-    }
-
-    return results;
-};
-

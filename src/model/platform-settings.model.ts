@@ -1,5 +1,5 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
-import { IPlatformSettings, PlatformFeeConfig, PayoutConfig, RefundConfig, TaxConfig, Currency } from '@interface/platform-settings.interface';
+import { IPlatformSettings, PlatformFeeConfig, PayoutConfig, RefundConfig, TaxConfig } from '@interface/platform-settings.interface';
 
 interface IPlatformSettingsDocument extends Omit<IPlatformSettings, 'id'>, Document { }
 

@@ -7,17 +7,16 @@ import { ChatOpenAI } from '@langchain/openai';
 import { StringOutputParser } from '@langchain/core/output_parsers';
 import { RunnableSequence } from '@langchain/core/runnables';
 import { QdrantVectorStore } from '@langchain/qdrant';
-import { HumanMessage, AIMessage, BaseMessage } from '@langchain/core/messages';
 import mongoose from 'mongoose';
 import { randomUUID } from 'crypto';
 import {
-  ARTIST_VECTOR_COLLECTION as ARTIST_COLLECTION,
-  BUYER_VECTOR_COLLECTION as BUYER_COLLECTION,
-  CATEGORY_VECTOR_COLLECTION as CATEGORY_COLLECTION,
-  PUBLIC_VECTOR_FILTER,
-  PUBLIC_VECTOR_MARKER,
-  getIndexedCollections,
-  toPublicDocument,
+    ARTIST_VECTOR_COLLECTION as ARTIST_COLLECTION,
+    BUYER_VECTOR_COLLECTION as BUYER_COLLECTION,
+    CATEGORY_VECTOR_COLLECTION as CATEGORY_COLLECTION,
+    PUBLIC_VECTOR_FILTER,
+    PUBLIC_VECTOR_MARKER,
+    getIndexedCollections,
+    toPublicDocument,
 } from '../luci/knowledgeBase';
 
 // ============================================================================
@@ -181,8 +180,6 @@ interface RAGResponse {
 //       Query → Embedding → Qdrant → Context → PromptTemplate → LLM → Answer
 // ============================================================================
 export const qdrantService = {
-  // Helper to check if Qdrant is configured
-  isConfigured: () => IS_QDRANT_CONFIGURED && qdrantClient !== null,
 
   // ========== STEP 1: Initialize Collections ==========
   initializeCollections: async () => {
@@ -649,44 +646,6 @@ Ranking (e.g., "3,1,2,4"):
       context,
       processingTime: Date.now() - startTime,
     };
-  },
-
-  // ========== SIMPLE RAG CONTEXT (for controller) - Optimized for Accuracy ==========
-  getRAGContext: async (
-    query: string,
-    role: 'artist' | 'buyer',
-    options?: { maxTokens?: number; minScore?: number }
-  ): Promise<string> => {
-    if (!qdrantClient) return ''; // Return empty context if Qdrant not configured
-    
-    const { maxTokens = 1500, minScore = 0.50 } = options || {}; // Lowered from 0.60 for better coverage
-
-    try {
-      const results = await qdrantService.search(query, role, 4); // ✅ Increased to 4 for better context
-      if (!results.length) return '';
-
-      let context = '';
-      let estimatedTokens = 0;
-
-      // Sort by score descending for best results first
-      const sortedResults = [...results].sort((a, b) => b.score - a.score);
-
-      for (const result of sortedResults) {
-        if (result.score < minScore) continue;
-
-        const snippet = result.content.slice(0, 450); // ✅ Slightly increased for better context
-        const tokens = Math.ceil(snippet.length / 4);
-
-        if (estimatedTokens + tokens > maxTokens) break;
-
-        context += `[${result.metadata.collection}] (Score: ${result.score.toFixed(2)}) ${snippet}\n\n`;
-        estimatedTokens += tokens;
-      }
-
-      return context.trim();
-    } catch {
-      return '';
-    }
   },
 
   // ========== CONVERSATIONAL RAG with Chat History (Optimized for Accuracy) ==========

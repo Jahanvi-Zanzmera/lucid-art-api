@@ -15,7 +15,7 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import Artwork from '../model/artwork.model';
-import { updateWatermarkedUrls, refreshWatermarkedUrls, generateBaseS3Url } from '../service/aws/s3Service';
+import { updateWatermarkedUrls, refreshWatermarkedUrls } from '../service/aws/s3Service';
 
 // Load environment variables
 dotenv.config();

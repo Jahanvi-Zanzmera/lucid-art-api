@@ -1,4 +1,4 @@
-import { AdminIntent, AdminIntentResult, ADMIN_INTENT_METADATA } from './admin-intent.types';
+import { AdminIntent, AdminIntentResult } from './admin-intent.types';
 import { adminDataService } from './admin-data.service';
 
 /**

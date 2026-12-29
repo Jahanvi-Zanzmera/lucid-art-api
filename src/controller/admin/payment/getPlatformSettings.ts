@@ -1,5 +1,4 @@
 import { Request, Response } from 'express';
-import PlatformSettingsModel from '../../../model/platform-settings.model';
 import { getPlatformSettings } from '../../../service/payment/platformSettings.service';
 import { renameIdDeep } from '../../../service/renameId';
 

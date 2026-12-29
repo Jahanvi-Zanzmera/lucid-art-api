@@ -105,39 +105,6 @@ export const BehavioralTracker = {
     }
   },
 
-  async trackSearch(userId: string, query: string, resultsCount?: number) {
-    try {
-      await UserBehaviorModel.findOneAndUpdate(
-        { userId },
-        {
-          $push: {
-            searches: {
-              query,
-              resultsCount,
-              timestamp: new Date()
-            }
-          }
-        },
-        { upsert: true }
-      );
-    } catch (error) {
-      console.error('[Search Tracking Error]', error);
-    }
-  },
-  
-
-  async updatePreferences(userId: string, updates: any) {
-    try {
-      await UserBehaviorModel.findOneAndUpdate(
-        { userId },
-        { $set: { preferences: updates } },
-        { upsert: true }
-      );
-    } catch (error) {
-      console.error('[Preference Update Error]', error);
-    }
-  },
-
   async getUserBehavior(userId: string) {
     try {
       return await UserBehaviorModel.findOne({ userId });

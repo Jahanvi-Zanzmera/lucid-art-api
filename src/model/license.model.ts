@@ -1,5 +1,5 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
-import { ILicense, LicenseType, LicenseStatus, UsageRight, RestrictionType } from '../interface/license.interface';
+import { ILicense, LicenseStatus, UsageRight, RestrictionType } from '../interface/license.interface';
 
 interface ILicenseDocument extends Omit<ILicense, 'id'>, Document { }
 
