@@ -4,7 +4,7 @@ import { asyncHandler } from '../../middleware/errorHandler';
 import mongoose from 'mongoose';
 
 export const deleteNotificationController = asyncHandler(async (req: Request, res: Response) => {
-    const authUser = (req as any).authUser;
+    const authUser = req.authUser!;
     const userId = authUser?._id;
     const { notificationId } = req.params;
 

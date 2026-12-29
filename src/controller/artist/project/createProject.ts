@@ -11,7 +11,7 @@ export const createProjectController = async (req: Request, res: Response) => {
         return res.status(400).json({ success: false, message: errors.array(), data: [] });
     }
     try {
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
         let { title, description, categories, tags, artworkIds, coverArtworkId, status } = req.body || {};
 
         // Handle FormData array fields - ensure they're arrays

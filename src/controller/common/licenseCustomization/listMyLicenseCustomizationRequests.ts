@@ -15,7 +15,7 @@ export const listMyLicenseCustomizationRequestsController = async (req: Request,
     }
 
     try {
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
         if (!authUser || !['artist', 'buyer'].includes(authUser.role)) {
             res.status(403).json({
                 success: false,

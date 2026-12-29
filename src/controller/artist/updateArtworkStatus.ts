@@ -11,7 +11,7 @@ export const updateArtworkStatusController = async (req: Request, res: Response)
     }
 
     try {
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
         const { artworkId } = req.params as { artworkId: string };
         const { status } = req.body as { status: 'draft' | 'published' | 'archived' | 'flagged' | 'removed' };
 
@@ -29,6 +29,11 @@ export const updateArtworkStatusController = async (req: Request, res: Response)
         const artwork = await Artwork.findOne({ _id: artworkId, artistId: authUser._id });
         if (!artwork) {
             return res.status(404).json({ success: false, message: 'Artwork not found', data: [] });
+        }
+
+        // Only moderators can bring back an artwork they flagged or removed
+        if (['flagged', 'removed'].includes(artwork.status)) {
+            return res.status(403).json({ success: false, message: 'This artwork is under moderation', data: [] });
         }
 
         // Update status

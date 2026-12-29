@@ -4,7 +4,7 @@ import { asyncHandler } from '../../middleware/errorHandler';
 import { NotificationType } from '../../interface/notification.interface';
 
 export const markAllNotificationsAsReadController = asyncHandler(async (req: Request, res: Response) => {
-    const authUser = (req as any).authUser;
+    const authUser = req.authUser!;
     const userId = authUser?._id;
 
     if (!userId) {

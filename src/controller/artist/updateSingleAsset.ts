@@ -17,7 +17,7 @@ export const updateSingleAssetController = async (req: Request, res: Response) =
     }
 
     try {
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
         const { artworkId, assetIndex } = req.params as any;
         const assetIdx = parseInt(assetIndex, 10);
 

@@ -4,7 +4,7 @@ import { renameId } from '../../../service/renameId';
 
 export const listMyLightboxController = async (req: Request, res: Response) => {
     try {
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
         const doc = await LightBox.findOne({ buyerId: authUser._id }).lean();
         return res.status(200).json({ success: true, message: 'Lightbox fetched', data: doc ? renameId(doc) : { artworks: [] } });
     } catch (error) {

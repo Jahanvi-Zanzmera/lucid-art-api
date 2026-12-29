@@ -4353,7 +4353,7 @@ export const chatController = {
   async getChatUsers(req: Request, res: Response): Promise<void> {
     try {
       // Check if user is authenticated and is an admin
-      const authUser = (req as any).authUser;
+      const authUser = req.authUser!;
       if (!authUser || authUser.role !== 'admin') {
         res.status(403).json({ error: "Access denied. Admin privileges required." });
         return;
@@ -4463,7 +4463,7 @@ export const chatController = {
   async getAllUsersHistory(req: Request, res: Response): Promise<void> {
     try {
       // Check if user is authenticated and is an admin
-      const authUser = (req as any).authUser;
+      const authUser = req.authUser!;
       if (!authUser || authUser.role !== 'admin') {
         res.status(403).json({ error: "Access denied. Admin privileges required." });
         return;
@@ -4807,7 +4807,7 @@ export const chatController = {
       }
 
       // Get authenticated user from middleware (set by authenticateToken)
-      const authUser = (req as any).authUser;
+      const authUser = req.authUser!;
       if (!authUser || !authUser._id) {
         res.status(401).json({ success: false, error: "User not authenticated" });
         return;
@@ -4881,7 +4881,7 @@ export const chatController = {
       });
 
       // Get authenticated user from middleware
-      const authUser = (req as any).authUser;
+      const authUser = req.authUser!;
       if (!authUser || !authUser._id) {
         res.status(401).json({ success: false, error: "User not authenticated" });
         return;
@@ -5032,7 +5032,7 @@ export const chatController = {
   // Get admin quick actions/suggestions
   async getAdminQuickActions(req: Request, res: Response): Promise<void> {
     try {
-      const authUser = (req as any).authUser;
+      const authUser = req.authUser!;
       if (!authUser || authUser.role !== 'admin') {
         res.status(403).json({ success: false, error: "Access denied. Admin privileges required." });
         return;

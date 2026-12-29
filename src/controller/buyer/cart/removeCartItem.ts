@@ -5,7 +5,7 @@ import { renameIdDeep } from '../../../service/renameId';
 
 export const removeCartItemController = async (req: Request, res: Response) => {
     try {
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
         const { itemId } = req.params;
 
         if (!mongoose.Types.ObjectId.isValid(itemId)) {

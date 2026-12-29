@@ -13,15 +13,15 @@ import { validateListProjects, validateCreateProject, validateUpdateProject, val
 import { createLicenseCustomizationRequestValidation, listOwnLicenseCustomizationRequestsValidation } from "../middleware/validation/license-customization.validation";
 
 // middleware
-import { authenticateToken, authorizeRoles } from "../middleware/utils/authMiddleware";
+import { authenticateToken, authorizeRoles, optionalAuth } from "../middleware/utils/authMiddleware";
 import { uploadMultiple, uploadSingle } from "../middleware/upload/multerConfig";
-import { asyncHandler } from "../middleware/errorHandler";
+import { asyncHandler, CustomError } from "../middleware/errorHandler";
 import multer from "multer";
 
 // endpoints
 import { CREATE_ARTWORK, LIST_MY_ARTWORKS, UPDATE_ARTWORK, UPDATE_ARTWORK_STATUS, DELETE_ARTWORK, BULK_DELETE_ARTWORKS, UPDATE_SINGLE_ASSET, DELETE_SINGLE_ASSET, LIST_PROJECTS, CREATE_PROJECT, UPDATE_PROJECT, DELETE_PROJECT, ARCHIVE_PROJECT, UNARCHIVE_PROJECT, UPDATE_ARTIST_PROFILE, ARTIST_LICENSE_CUSTOMIZATION_REQUESTS, GET_SALES_HISTORY, DOWNLOAD_INVOICE } from "./endpoints";
 
-router.get(LIST_MY_ARTWORKS, validateListMyArtworks, asyncHandler(reqListMyArtworksController));
+router.get(LIST_MY_ARTWORKS, optionalAuth, validateListMyArtworks, asyncHandler(reqListMyArtworksController));
 router.post(CREATE_ARTWORK, authenticateToken, authorizeRoles('artist'), uploadMultiple, asyncHandler(reqCreateArtworkController));
 router.patch(UPDATE_ARTWORK, authenticateToken, authorizeRoles('artist'), uploadMultiple, asyncHandler(reqUpdateArtworkController));
 router.patch(UPDATE_ARTWORK_STATUS, authenticateToken, authorizeRoles('artist'), validateUpdateArtworkStatus, asyncHandler(reqUpdateArtworkStatusController));
@@ -36,7 +36,7 @@ router.patch(UPDATE_SINGLE_ASSET, authenticateToken, authorizeRoles('artist'), u
 router.delete(DELETE_SINGLE_ASSET, authenticateToken, authorizeRoles('artist'), asyncHandler(reqDeleteSingleAssetController));
 
 // Projects CRUD
-router.get(LIST_PROJECTS, validateListProjects, asyncHandler(reqListProjectsController));
+router.get(LIST_PROJECTS, optionalAuth, validateListProjects, asyncHandler(reqListProjectsController));
 router.patch(UPDATE_PROJECT, authenticateToken, authorizeRoles('artist'), uploadSingle, validateUpdateProject, asyncHandler(reqUpdateProjectController));
 router.post(CREATE_PROJECT, authenticateToken, authorizeRoles('artist'), uploadSingle, validateCreateProject, asyncHandler(reqCreateProjectController));
 router.delete(DELETE_PROJECT, authenticateToken, authorizeRoles('artist'), validateDeleteProject, asyncHandler(reqDeleteProjectController));
@@ -46,7 +46,7 @@ router.post(UNARCHIVE_PROJECT, authenticateToken, authorizeRoles('artist'), vali
 // Artist Profile
 const upload = multer({
     storage: multer.memoryStorage(),
-    fileFilter: (req, file, cb) => {
+    fileFilter: (_req, file, cb) => {
         // Allow images for avatar
         if (file.fieldname === 'avatar' && file.mimetype.startsWith('image/')) {
             cb(null, true);
@@ -55,7 +55,7 @@ const upload = multer({
         else if (file.fieldname === 'featuredImage' && (file.mimetype.startsWith('image/') || file.mimetype.startsWith('video/'))) {
             cb(null, true);
         } else {
-            cb(new Error(`Invalid file type for ${file.fieldname}. Avatar: images only. Featured: images or videos.`));
+            cb(new CustomError(`Invalid file type for ${file.fieldname}. Avatar: images only. Featured: images or videos.`, 400));
         }
     },
     limits: {
@@ -63,7 +63,7 @@ const upload = multer({
     }
 });
 
-router.put(UPDATE_ARTIST_PROFILE, upload.fields([
+router.put(UPDATE_ARTIST_PROFILE, authenticateToken, upload.fields([
     { name: 'avatar', maxCount: 1 },
     { name: 'featuredImage', maxCount: 1 }
 ]), asyncHandler(updateArtistProfileController));

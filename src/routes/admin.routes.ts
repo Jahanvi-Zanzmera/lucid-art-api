@@ -72,7 +72,7 @@ import {
 } from "../middleware/validation/license-assignment.validation";
 
 // middleware
-import { authenticateToken, authorizeRoles } from "../middleware/utils/authMiddleware";
+import { authenticateToken, authorizeRoles, optionalAuth } from "../middleware/utils/authMiddleware";
 import { asyncHandler } from "../middleware/errorHandler";
 
 // endpoints
@@ -135,7 +135,8 @@ router.get(LIST_USERS, authenticateToken, authorizeRoles('admin'), validateListU
 router.get(GET_USER_DETAILS, authenticateToken, authorizeRoles('admin'), asyncHandler(getUserDetailsController));
 router.post(SOFT_DELETE_USER, authenticateToken, authorizeRoles('admin'), asyncHandler(softDeleteUserController));
 router.post(RESTORE_USER, authenticateToken, authorizeRoles('admin'), asyncHandler(restoreUserController));
-router.get(ADMIN_LIST_ARTWORKS, asyncHandler(reqListAllArtworksController));
+// Also used by the storefront: non-admins get a reduced, published-only view
+router.get(ADMIN_LIST_ARTWORKS, optionalAuth, asyncHandler(reqListAllArtworksController));
 
 router.get(ADMIN_LIST_REPORTS, authenticateToken, authorizeRoles('admin'), validateListReports, asyncHandler(reqListReportsController));
 router.get(GET_REPORT_BY_ID, authenticateToken, authorizeRoles('admin'), asyncHandler(reqGetReportByIdController));

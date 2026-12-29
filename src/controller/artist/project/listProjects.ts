@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { validationResult } from 'express-validator';
 import Project from '../../../model/project.model';
+import { isSelfOrAdmin } from '../../../middleware/utils/authMiddleware';
 import { renameIdDeep } from '../../../service/renameId';
 
 export const listProjectsController = async (req: Request, res: Response) => {
@@ -9,21 +10,17 @@ export const listProjectsController = async (req: Request, res: Response) => {
         return res.status(400).json({ success: false, message: errors.array(), data: [] });
     }
     try {
-        const authUser = (req as any).authUser;
         const { q, status, page = 1, limit = 10, artistId } = req.query as any;
 
-        // Check if authUser._id is valid (not null, undefined, or empty)
-        const authUserId = authUser?._id;
-        const isValidAuthUserId = authUserId !== null && authUserId !== undefined && authUserId !== '';
+        const targetArtistId = artistId || req.authUser?._id;
+        if (!targetArtistId) {
+            return res.status(401).json({ success: false, message: 'No token provided', data: [] });
+        }
 
-        // If artistId is provided, fetch that artist's published projects (for viewers)
-        // Otherwise, fetch the authenticated user's own projects
-        // If authUser._id is null/undefined/empty, use artistId from query
-        const targetArtistId = isValidAuthUserId ? (artistId || authUserId) : artistId;
         const filter: any = { artistId: targetArtistId };
 
-        // When viewing another artist's projects, only show published ones
-        if (artistId && isValidAuthUserId && artistId !== String(authUserId)) {
+        // Visitors only see published projects
+        if (!isSelfOrAdmin(req, targetArtistId)) {
             filter.status = 'published';
         } else if (status) {
             filter.status = status;
@@ -53,7 +50,7 @@ export const listProjectsController = async (req: Request, res: Response) => {
             }
         });
     } catch (error) {
-        console.log('error ==', error)
+        console.error('Error listing projects:', error);
         return res.status(500).json({ success: false, message: 'INTERNAL_SERVER_ERROR', data: [] });
     }
 };

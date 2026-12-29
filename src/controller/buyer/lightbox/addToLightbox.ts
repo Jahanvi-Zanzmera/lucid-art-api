@@ -10,7 +10,7 @@ export const addToLightboxController = async (req: Request, res: Response) => {
         return res.status(400).json({ success: false, message: errors.array(), data: [] });
     }
     try {
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
         const { artworkId } = req.body as any;
 
         // Check if artwork is already in lightbox

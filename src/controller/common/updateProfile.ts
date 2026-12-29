@@ -15,7 +15,7 @@ export const updateProfileController = async (req: Request, res: Response) => {
     }
 
     const { username, bio, socialLinks, location, availableForAssignment } = req.body || {};
-    const userId = (req.user as any)?.authUser?._id || (req.user as any)?.userId || (req.user as any)?.sub;
+    const userId = req.authUser?._id;
 
     if (!userId) {
         return res.status(401).json({

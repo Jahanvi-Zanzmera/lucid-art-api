@@ -14,7 +14,7 @@ export const updateNotificationPreferencesController = asyncHandler(async (req: 
         });
     }
 
-    const authUser = (req as any).authUser;
+    const authUser = req.authUser!;
     const userId = authUser?._id;
 
     if (!userId) {

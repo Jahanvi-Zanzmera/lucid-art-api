@@ -10,7 +10,7 @@ export const archiveProjectController = async (req: Request, res: Response) => {
     }
 
     try {
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
         const { projectId } = req.params as { projectId: string };
 
         const project = await Project.findOne({ _id: projectId, artistId: authUser._id });

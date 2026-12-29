@@ -10,7 +10,7 @@ export const deleteArtworkController = async (req: Request, res: Response) => {
         return res.status(400).json({ success: false, message: errors.array(), data: [] });
     }
     try {
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
         const { artworkId } = req.params as any;
 
         const result = await Artwork.findOneAndDelete({ _id: artworkId, artistId: authUser._id }).lean();
@@ -47,7 +47,7 @@ export const bulkDeleteArtworksController = async (req: Request, res: Response) 
         return res.status(400).json({ success: false, message: errors.array(), data: [] });
     }
     try {
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
         const { artworkIds } = req.body as { artworkIds: string[] };
 
         if (!artworkIds || !Array.isArray(artworkIds) || artworkIds.length === 0) {

@@ -4,6 +4,8 @@ import mongoose from 'mongoose';
 import CartModel, { CartDocument } from '../../../model/cart.model';
 import ArtworkModel from '../../../model/artwork.model';
 import LicenseModel from '../../../model/license.model';
+import { toPublicAsset } from '../../../service/artwork/publicAssets';
+import { hasPurchasedAsset } from '../../../service/payment/checkout.service';
 import { renameIdDeep } from '../../../service/renameId';
 
 const MAX_QUANTITY = 20;
@@ -15,7 +17,7 @@ export const addCartItemController = async (req: Request, res: Response) => {
     }
 
     try {
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
         const { artworkId, licenseId, quantity = 1, selectedAssetIndex } = req.body as { artworkId: string; licenseId?: string; quantity?: number; selectedAssetIndex?: number; };
 
         if (!mongoose.Types.ObjectId.isValid(artworkId)) {
@@ -95,7 +97,7 @@ export const addCartItemController = async (req: Request, res: Response) => {
             ? selectedAssetIndex
             : (typeof artwork.primaryAssetIndex === 'number' ? artwork.primaryAssetIndex : 0);
         const selectedAsset = Array.isArray(artwork.assets) ? artwork.assets[assetIndexToUse] : undefined;
-        const thumbnailUrl = selectedAsset?.thumbnailUrl || selectedAsset?.url || '';
+        const thumbnailUrl = selectedAsset?.thumbnailUrl || (selectedAsset && toPublicAsset(selectedAsset).url) || '';
 
         // Check if the selected asset has an ID (new feature) or fall back to index logic
         const assetId = (selectedAsset as any)?._id?.toString() || (selectedAsset as any)?.id;
@@ -124,19 +126,7 @@ export const addCartItemController = async (req: Request, res: Response) => {
             existingItem.artworkTitle = artwork.title;
             existingItem.thumbnailUrl = thumbnailUrl;
         } else {
-            // Check if user already purchased this license
-            // Check if user already purchased this license for this SPECIFIC asset
-            // We allow purchasing multiple assets of the same artwork, but prevent purchasing the same asset twice
-            const alreadyPurchased = await import('../../../model/license-assignment.model').then(m => m.default.exists({
-                buyerId: authUser._id,
-                artworkId: artworkId,
-                status: 'active',
-                $or: [
-                    { selectedAssetIndex: assetIndexToUse },
-                    // Backwards compatibility: if checking for index 0, also match documents where field is missing/null
-                    ...(assetIndexToUse === 0 ? [{ selectedAssetIndex: { $exists: false } }, { selectedAssetIndex: null }] : [])
-                ]
-            }));
+            const alreadyPurchased = await hasPurchasedAsset(String(authUser._id), artworkId, assetIndexToUse);
 
             if (alreadyPurchased) {
                 return res.status(400).json({

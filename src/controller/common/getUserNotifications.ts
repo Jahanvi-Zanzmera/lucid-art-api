@@ -6,7 +6,7 @@ import { getUserNotificationPreferences } from '../../service/notificationPrefer
 import { NotificationCategory } from '../../service/notificationPreferences.service';
 
 export const getUserNotificationsController = asyncHandler(async (req: Request, res: Response) => {
-    const authUser = (req as any).authUser;
+    const authUser = req.authUser!;
     const userId = authUser?._id;
 
     if (!userId) {

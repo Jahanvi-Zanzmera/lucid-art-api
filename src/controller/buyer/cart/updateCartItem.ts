@@ -13,7 +13,7 @@ export const updateCartItemController = async (req: Request, res: Response) => {
     }
 
     try {
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
         const { itemId } = req.params;
         const { quantity } = req.body as { quantity: number };
 

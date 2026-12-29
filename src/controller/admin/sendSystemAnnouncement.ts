@@ -3,6 +3,7 @@ import User from '../../model/user.model';
 import Notification from '../../model/notification.model';
 import EmailTemplate from '../../model/emailTemplate.model';
 import { sendEmailViaBrevo } from '../../service/email/brevo';
+import { escapeHtml } from '../../utils/html';
 import { asyncHandler } from '../../middleware/errorHandler';
 import { shouldSendNotification } from '../../service/notificationPreferences.service';
 import { Types } from 'mongoose';
@@ -100,7 +101,7 @@ export const sendSystemAnnouncementController = asyncHandler(async (req: Request
                     let processedSubject = finalSubject;
 
                     // Replace common variables
-                    processedContent = processedContent.replace(/\{\{username\}\}/g, user.username || 'User');
+                    processedContent = processedContent.replace(/\{\{username\}\}/g, escapeHtml(user.username || 'User'));
                     processedContent = processedContent.replace(/\{\{email\}\}/g, user.email || '');
                     processedContent = processedContent.replace(/\{\{message\}\}/g, message);
                     processedContent = processedContent.replace(/\{\{title\}\}/g, title);
@@ -146,8 +147,8 @@ export const sendSystemAnnouncementController = asyncHandler(async (req: Request
                     toName: user.username || user.email,
                     subject: finalSubject,
                     htmlContent: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-                        <h2>${title}</h2>
-                        <p>${message}</p>
+                        <h2>${escapeHtml(title)}</h2>
+                        <p>${escapeHtml(message)}</p>
                     </div>`
                 }).then(() => {
                     emailsSent++;

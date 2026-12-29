@@ -2,6 +2,9 @@ import { Request, Response } from 'express';
 import { validationResult } from 'express-validator';
 import Artwork from '../../model/artwork.model';
 import { renameIdDeep } from '../../service/renameId';
+import { isSelfOrAdmin } from '../../middleware/utils/authMiddleware';
+import { withPublicAssets } from '../../service/artwork/publicAssets';
+import { buildArtworkFilter, getArtworkSort, isRelevanceSort } from '../../service/artwork/artworkSearch.service';
 
 export const listMyArtworksController = async (req: Request, res: Response) => {
     const errors = validationResult(req);
@@ -9,24 +12,17 @@ export const listMyArtworksController = async (req: Request, res: Response) => {
         return res.status(400).json({ success: false, message: errors.array(), data: [] });
     }
     try {
-        const authUser = (req as any).authUser;
         const { q, status, orientation, sortBy, page = 1, limit = 10, all, artistId } = req.query as any;
 
-        // Use artistId from query if provided, otherwise use authenticated user's ID
-        const effectiveArtistId = artistId || authUser._id;
-        const filter: any = { artistId: effectiveArtistId };
-        // Only apply status filter if explicitly provided
-        // This ensures total count includes all artworks unless filtered
-        if (status) filter.status = status;
-
-        // Orientation filter - use case-insensitive regex matching
-        if (orientation) {
-            const orientationArray = Array.isArray(orientation) ? orientation : orientation.split(',');
-            const orientationRegexes = orientationArray.map((o: string) => new RegExp(`^${o.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'));
-            filter.orientation = { $in: orientationRegexes };
+        const effectiveArtistId = artistId || req.authUser?._id;
+        if (!effectiveArtistId) {
+            return res.status(401).json({ success: false, message: 'No token provided', data: [] });
         }
 
-        if (q) filter.$text = { $search: String(q) };
+        // Drafts and original files are visible to the owner and admins only
+        const canSeeAll = isSelfOrAdmin(req, effectiveArtistId);
+        const filter = buildArtworkFilter({ q, orientation, status: canSeeAll ? status : 'published' });
+        filter.artistId = effectiveArtistId;
 
         // Support fetching all artworks when all=true or limit=0
         const fetchAll = all === 'true' || all === true || all === '1' || limit === '0' || limit === 0;
@@ -41,40 +37,15 @@ export const listMyArtworksController = async (req: Request, res: Response) => {
             limitNum = isNaN(parsedLimit) ? 10 : Math.max(1, Math.min(50, parsedLimit));
         }
 
-        // Filter out artworks with no assets
-        filter.assets = { $exists: true, $ne: [] };
-
-        // Determine sort order
-        let sortCriteria: any = { createdAt: -1 }; // Default: newest first
-        if (sortBy) {
-            switch (sortBy) {
-                case 'popular':
-                    sortCriteria = { viewsCount: -1, savesCount: -1, createdAt: -1 };
-                    break;
-                case 'trending':
-                    sortCriteria = { savesCount: -1, viewsCount: -1, createdAt: -1 };
-                    break;
-                case 'relevance':
-                    if (q) {
-                        sortCriteria = { score: { $meta: 'textScore' }, createdAt: -1 };
-                    }
-                    break;
-                case 'newest':
-                default:
-                    sortCriteria = { createdAt: -1 };
-                    break;
-            }
-        }
-
         // Get total count of artworks (before pagination)
         const total = await Artwork.countDocuments(filter);
 
         // Build query with pagination
-        const projection: Record<string, object> = q && sortBy === 'relevance' ? { score: { $meta: 'textScore' } } : {};
+        const projection: Record<string, object> = isRelevanceSort(sortBy, q) ? { score: { $meta: 'textScore' } } : {};
         const query = Artwork.find(filter)
             .select(projection)
-            .sort(sortCriteria)
-            .populate('artistId', 'id username email bio avtarUrl location status isVerified createdAt')
+            .sort(getArtworkSort(sortBy, q))
+            .populate('artistId', canSeeAll ? 'username email bio avtarUrl location status isVerified createdAt' : 'username bio avtarUrl location isVerified createdAt')
             .populate('license', 'id licenseType name currency price isPerpetual durationYears maxCopies usageRights restrictions licenseConfig');
 
         // Apply pagination if not fetching all
@@ -90,13 +61,14 @@ export const listMyArtworksController = async (req: Request, res: Response) => {
 
         // Transform artworks: Add helper fields, rename artistId to artist, and ensure assets array is present
         const transformedArtworks = paginatedArtworks.map((artwork: any) => {
-            const assets = artwork.assets || [];
+            const assets = (canSeeAll ? artwork : withPublicAssets(artwork)).assets || [];
             const totalAssets = assets.length;
             const hasMultipleAssets = totalAssets > 1;
-            const { artistId, license, ...rest } = artwork;
+            const { artistId, license, fileLocation, ...rest } = artwork;
 
             return {
                 ...rest,
+                ...(canSeeAll ? { fileLocation } : {}),
                 artist: artistId, // Rename artistId to artist (populated object)
                 licenses: license, // Rename license to licenses (populated array)
                 assets: assets, // Full assets array (not flattened)

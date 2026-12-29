@@ -1,9 +1,8 @@
 import { Request, Response } from 'express';
 import { validationResult } from 'express-validator';
 import Artwork from '../../model/artwork.model';
-import User from '../../model/user.model';
-import License from '../../model/license.model';
-import { renameIdDeep } from '../../service/renameId';
+import { isSelfOrAdmin } from '../../middleware/utils/authMiddleware';
+import { toPublicAsset } from '../../service/artwork/publicAssets';
 import mongoose from 'mongoose';
 import { getRedisClient } from '../../config/redis';
 import { updateWatermarkedUrls } from '../../service/aws/s3Service';
@@ -87,8 +86,7 @@ export const getArtworkDetailsController = async (req: Request, res: Response) =
         }
 
         // Get user identifier (authenticated user ID or IP address for anonymous users)
-        const authUser = (req as any).authUser;
-        const userId = authUser?._id?.toString() || authUser?.id;
+        const userId = req.authUser?._id?.toString();
         const userIdentifier = userId || req.ip || req.socket.remoteAddress || 'unknown';
 
         // Try to get from Redis cache first
@@ -131,7 +129,6 @@ export const getArtworkDetailsController = async (req: Request, res: Response) =
             'assets',
             'primaryAssetIndex',
             'previewUrl',
-            'fileLocation',
             'status',
             'viewsCount',
             'savesCount',
@@ -153,6 +150,16 @@ export const getArtworkDetailsController = async (req: Request, res: Response) =
             .lean();
 
         if (!artwork) {
+            return res.status(404).json({
+                success: false,
+                message: 'Artwork not found',
+                data: null
+            });
+        }
+
+        const isPublished = artwork.status === 'published';
+        const ownerId = (artwork.artistId as unknown as { _id?: unknown } | null)?._id ?? artwork.artistId;
+        if (!isPublished && !isSelfOrAdmin(req, ownerId)) {
             return res.status(404).json({
                 success: false,
                 message: 'Artwork not found',
@@ -282,6 +289,7 @@ export const getArtworkDetailsController = async (req: Request, res: Response) =
                 }
             }
 
+            transformed.assets = (item.assets ?? []).map(toPublicAsset);
             return transformed;
         };
 
@@ -293,15 +301,15 @@ export const getArtworkDetailsController = async (req: Request, res: Response) =
                 id: item._id.toString(),
                 title: item.title,
                 previewUrl: item.previewUrl,
-                assets: item.assets,
+                assets: (item.assets ?? []).map(toPublicAsset),
                 primaryAssetIndex: item.primaryAssetIndex,
                 viewsCount: item.viewsCount,
                 createdAt: item.createdAt
             }))
         };
 
-        // Cache the response for 5 minutes (300 seconds)
-        if (redis) {
+        // Cache for 5 minutes. Unpublished artworks are never cached because the cache is shared by all callers.
+        if (redis && isPublished) {
             redis.setex(cacheKey, 300, JSON.stringify(response))
                 .catch(err => console.error('Redis cache write error:', err));
         }

@@ -19,7 +19,7 @@ export const createArtworkController = async (req: Request, res: Response) => {
     }
 
     try {
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
         if (!authUser || authUser.role !== 'artist') {
             return res.status(403).json({
                 success: false,

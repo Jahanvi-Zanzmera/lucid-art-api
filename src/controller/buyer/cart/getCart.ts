@@ -4,7 +4,7 @@ import { renameIdDeep } from '../../../service/renameId';
 
 export const getCartController = async (req: Request, res: Response) => {
     try {
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
         const cart = await CartModel.findOne({ buyerId: authUser._id }).lean();
 
         return res.status(200).json({

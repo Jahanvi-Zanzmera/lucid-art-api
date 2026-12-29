@@ -1,28 +1,10 @@
 import { Request, Response } from 'express';
 import { validationResult } from 'express-validator';
-import jwt from 'jsonwebtoken';
 import User from '../../model/user.model';
 import { uploadSingleFileToS3, createAssetFromS3Key } from '../../service/aws/s3Service';
 import { renameId } from '../../service/renameId';
-
-const ACCESS_TOKEN_EXPIRES_IN = '24h';
-const REFRESH_TOKEN_EXPIRES_IN = '7d';
-
-// Validate JWT secrets on module load
-const JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET;
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET;
-
-if (!JWT_ACCESS_SECRET || !JWT_REFRESH_SECRET) {
-    throw new Error('JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be configured in environment variables');
-}
-
-function signAccessToken(payload: object) {
-    return jwt.sign(payload, JWT_ACCESS_SECRET || '', { expiresIn: ACCESS_TOKEN_EXPIRES_IN });
-}
-
-function signRefreshToken(payload: object) {
-    return jwt.sign(payload, JWT_REFRESH_SECRET || '', { expiresIn: REFRESH_TOKEN_EXPIRES_IN });
-}
+import { issueTokens } from '../../service/auth/token.service';
+import { invalidateUserCache } from '../../service/auth/userCache.service';
 
 export const updateArtistProfileController = async (req: Request, res: Response) => {
     const errors = validationResult(req);
@@ -55,14 +37,11 @@ export const updateArtistProfileController = async (req: Request, res: Response)
     const avatarFile = (req.files as any)?.avatar?.[0];
     const featuredImageFile = (req.files as any)?.featuredImage?.[0];
 
-    // Use userId from request body if provided, otherwise use authenticated user's ID
-    const userId = bodyUserId || (req.user as any)?.userId || (req.user as any)?.authUser?._id || (req.user as any)?.sub;
-    console.log("userId", userId);
-
-    if (!userId) {
-        return res.status(401).json({
+    const userId = String(req.authUser!._id);
+    if (bodyUserId && String(bodyUserId) !== userId) {
+        return res.status(403).json({
             success: false,
-            message: 'User not authenticated',
+            message: 'You can only update your own profile',
             data: []
         });
     }
@@ -185,22 +164,9 @@ export const updateArtistProfileController = async (req: Request, res: Response)
                     key: assetInfo.key,
                     url: assetInfo.url,
                     mimeType: assetInfo.mimeType,
-                    width: undefined, // Will be set if image processing is needed
-                    height: undefined, // Will be set if image processing is needed
                     sizeBytes: assetInfo.sizeBytes,
                     originalFilename: assetInfo.originalFilename
                 };
-
-                // If it's an image, try to get dimensions (optional optimization)
-                if (assetInfo.mimeType.startsWith('image/')) {
-                    try {
-                        // For now, we'll skip dimension extraction for performance
-                        // Can be added later if needed
-                    } catch (dimError) {
-                        console.warn('Could not extract image dimensions:', dimError);
-                        // Continue without dimensions
-                    }
-                }
             } catch (s3Error) {
                 console.error('Avatar S3 key processing error:', s3Error);
                 return res.status(500).json({
@@ -288,22 +254,9 @@ export const updateArtistProfileController = async (req: Request, res: Response)
                     key: assetInfo.key,
                     url: assetInfo.url,
                     mimeType: assetInfo.mimeType,
-                    width: isImage ? undefined : undefined, // Will be set if image processing is needed
-                    height: isImage ? undefined : undefined, // Will be set if image processing is needed
                     sizeBytes: assetInfo.sizeBytes,
                     originalFilename: assetInfo.originalFilename
                 };
-
-                // If it's an image, try to get dimensions (optional optimization)
-                if (isImage) {
-                    try {
-                        // For now, we'll skip dimension extraction for performance
-                        // Can be added later if needed
-                    } catch (dimError) {
-                        console.warn('Could not extract image dimensions:', dimError);
-                        // Continue without dimensions
-                    }
-                }
             } catch (s3Error) {
                 console.error('Featured image S3 key processing error:', s3Error);
                 return res.status(500).json({
@@ -413,18 +366,13 @@ export const updateArtistProfileController = async (req: Request, res: Response)
             });
         }
 
+        await invalidateUserCache(userId);
+
         const userData = renameId(updatedUser.toJSON());
 
         // If this is onboarding, generate and return tokens
         if (isOnboarding === true) {
-            const userIdString = String(updatedUser._id);
-            const payload = {
-                userId: userIdString,
-                role: updatedUser.role,
-            };
-
-            const accessToken = signAccessToken(payload);
-            const refreshToken = signRefreshToken(payload);
+            const { accessToken, refreshToken } = issueTokens(userId, updatedUser.role);
 
             return res.status(200).json({
                 success: true,

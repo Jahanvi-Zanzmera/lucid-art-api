@@ -4,7 +4,7 @@ import LuciPreferences, { DEFAULT_LUCI_PREFERENCES } from '../../model/luciPrefe
 import { asyncHandler } from '../../middleware/errorHandler';
 
 export const getLuciPreferencesController = asyncHandler(async (req: Request, res: Response) => {
-    const authUser = (req as any).authUser;
+    const authUser = req.authUser!;
     const userId = authUser?._id;
 
     if (!userId) {

@@ -14,7 +14,7 @@ export const updateArtworkController = async (req: Request, res: Response) => {
         return res.status(400).json({ success: false, message: errors.array(), data: [] });
     }
     try {
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
         const { artworkId } = req.params as any;
 
         // Find the artwork first to ensure it exists and belongs to the user

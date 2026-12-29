@@ -1,7 +1,7 @@
 import express from "express";
 import { param } from 'express-validator';
 import { asyncHandler } from "../middleware/errorHandler";
-import { authenticateToken } from '../middleware/utils/authMiddleware';
+import { authenticateToken, optionalAuth } from '../middleware/utils/authMiddleware';
 import getArtworkDetailsController from '../controller/common/getArtworkDetails';
 import { getStatisticsController } from '../controller/admin/getStatistics';
 import {
@@ -19,6 +19,7 @@ const router = express.Router();
 
 router.get(
     GET_ARTWORK_DETAILS,
+    optionalAuth,
     [
         param('artworkId').isMongoId().withMessage('Invalid artwork ID format')
     ],

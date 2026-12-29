@@ -18,7 +18,7 @@ export const createLicenseConfigController = async (req: Request, res: Response)
             return;
         }
 
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
 
         const {
             licenseType,

@@ -14,7 +14,7 @@ export const updateLuciPreferencesController = asyncHandler(async (req: Request,
         });
     }
 
-    const authUser = (req as any).authUser;
+    const authUser = req.authUser!;
     const userId = authUser?._id;
 
     if (!userId) {

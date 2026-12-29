@@ -9,7 +9,7 @@ export const deleteProjectController = async (req: Request, res: Response) => {
         return res.status(400).json({ success: false, message: errors.array(), data: [] });
     }
     try {
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
         const { projectId } = req.params as any;
 
         const result = await Project.findOneAndDelete({ _id: projectId, artistId: authUser._id }).lean();

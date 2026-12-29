@@ -11,7 +11,7 @@ import LightBox from '../../model/lightBox.model';
 // Get statistics based on user role
 export const getStatisticsController = async (req: Request, res: Response) => {
     try {
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
         const userRole = authUser?.role;
 
         if (!userRole) {

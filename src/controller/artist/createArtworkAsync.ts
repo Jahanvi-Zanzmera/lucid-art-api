@@ -25,7 +25,7 @@ export const createArtworkAsyncController = async (req: Request, res: Response) 
     }
 
     try {
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
         if (!authUser) {
             return res.status(401).json({
                 success: false,
@@ -134,7 +134,6 @@ export const createArtworkAsyncController = async (req: Request, res: Response) 
         return res.status(500).json({
             success: false,
             message: 'Failed to create artwork',
-            error: error instanceof Error ? error.message : 'Unknown error',
             data: null,
         });
     }
@@ -146,7 +145,7 @@ export const createArtworkAsyncController = async (req: Request, res: Response) 
 export const getArtworkStatusController = async (req: Request, res: Response) => {
     try {
         const { artworkId } = req.params;
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
 
         if (!authUser) {
             return res.status(401).json({
@@ -217,7 +216,6 @@ export const getArtworkStatusController = async (req: Request, res: Response) =>
         return res.status(500).json({
             success: false,
             message: 'Failed to get artwork status',
-            error: error instanceof Error ? error.message : 'Unknown error',
             data: null,
         });
     }

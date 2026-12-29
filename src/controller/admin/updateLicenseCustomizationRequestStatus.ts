@@ -15,7 +15,7 @@ export const updateLicenseCustomizationRequestStatusController = async (req: Req
     }
 
     try {
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
         if (!authUser || authUser.role !== 'admin') {
             return res.status(403).json({
                 success: false,

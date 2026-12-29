@@ -6,7 +6,7 @@ export const updateReportStatusController = async (req: Request, res: Response) 
     try {
         const { reportId } = req.params;
         const { status } = req.body;
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
 
         // Validate status
         const validStatuses = ['pending', 'reviewed', 'resolved', 'dismissed'];

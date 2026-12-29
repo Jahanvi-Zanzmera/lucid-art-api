@@ -4,7 +4,7 @@ import NotificationPreferences, { DEFAULT_ARTIST_PREFERENCES } from '../../model
 import { asyncHandler } from '../../middleware/errorHandler';
 
 export const getNotificationPreferencesController = asyncHandler(async (req: Request, res: Response) => {
-    const authUser = (req as any).authUser;
+    const authUser = req.authUser!;
     const userId = authUser?._id;
 
     if (!userId) {

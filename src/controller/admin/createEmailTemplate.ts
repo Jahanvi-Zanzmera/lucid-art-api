@@ -4,7 +4,7 @@ import { asyncHandler } from '../../middleware/errorHandler';
 
 export const createEmailTemplateController = asyncHandler(async (req: Request, res: Response) => {
     const { name, subject, htmlContent, textContent, variables, category, description } = req.body;
-    const adminId = (req as any).authUser._id;
+    const adminId = req.authUser!._id;
 
     if (!adminId) {
         return res.status(401).json({ success: false, message: 'UNAUTHORIZED', data: [] });
