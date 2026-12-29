@@ -1,7 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
-import { ValidationError } from 'express-validator';
 import mongoose from 'mongoose';
-import { MongoServerError } from 'mongodb';
+import { MulterError } from 'multer';
 
 export interface AppError extends Error {
     statusCode?: number;
@@ -12,7 +11,8 @@ export class CustomError extends Error implements AppError {
     public statusCode: number;
     public isOperational: boolean;
 
-    constructor(message: string, statusCode: number = 500, isOperational: boolean = true) {
+    /** `code` is an optional machine-readable reason included in the response. */
+    constructor(message: string, statusCode: number = 500, isOperational: boolean = true, public code?: string) {
         super(message);
         this.statusCode = statusCode;
         this.isOperational = isOperational;
@@ -25,7 +25,7 @@ export const errorHandler = (
     error: AppError,
     req: Request,
     res: Response,
-    next: NextFunction
+    _next: NextFunction
 ): void => {
     let { statusCode = 500, message } = error;
 
@@ -36,9 +36,16 @@ export const errorHandler = (
     } else if (error instanceof mongoose.Error.CastError) {
         statusCode = 400;
         message = 'Invalid ID format';
-    } else if (error instanceof MongoServerError && error.code === 11000) {
+    } else if (error instanceof mongoose.mongo.MongoServerError && error.code === 11000) {
         statusCode = 409;
         message = 'Duplicate entry';
+    } else if (error instanceof MulterError) {
+        statusCode = error.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+    }
+
+    // Unexpected failures can carry queries, hosts or keys in their message, so clients never see it
+    if (statusCode >= 500 && !error.isOperational) {
+        message = 'Internal Server Error';
     }
 
     // Log error for debugging
@@ -55,16 +62,20 @@ export const errorHandler = (
     res.status(statusCode).json({
         success: false,
         message: message || 'Internal Server Error',
+        ...(error instanceof CustomError && error.code && { code: error.code }),
+        data: null,
         ...(process.env.NODE_ENV === 'development' && { stack: error.stack })
     });
 };
 
-export const notFoundHandler = (req: Request, res: Response, next: NextFunction): void => {
+export const notFoundHandler = (req: Request, _res: Response, next: NextFunction): void => {
     const error = new CustomError(`Route ${req.originalUrl} not found`, 404);
     next(error);
 };
 
-export const asyncHandler = (fn: Function) => {
+type AsyncRequestHandler = (req: Request, res: Response, next: NextFunction) => unknown;
+
+export const asyncHandler = (fn: AsyncRequestHandler) => {
     return (req: Request, res: Response, next: NextFunction) => {
         Promise.resolve(fn(req, res, next)).catch(next);
     };
