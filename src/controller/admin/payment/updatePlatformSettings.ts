@@ -1,12 +1,12 @@
 import { Request, Response } from 'express';
 import PlatformSettingsModel from '../../../model/platform-settings.model';
-import { getPlatformSettings } from '../../../service/payment/stripe.service';
+import { getPlatformSettings } from '../../../service/payment/platformSettings.service';
 import { UpdatePlatformSettingsRequest } from '../../../interface/platform-settings.interface';
 import { renameIdDeep } from '../../../service/renameId';
 
 export const updatePlatformSettingsController = async (req: Request, res: Response) => {
     try {
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
         const updates: UpdatePlatformSettingsRequest = req.body;
 
         let settings = await getPlatformSettings();
@@ -37,7 +37,7 @@ export const updatePlatformSettingsController = async (req: Request, res: Respon
             settings.payment = { ...settings.payment, ...updates.payment };
         }
 
-        settings.updatedBy = authUser._id;
+        settings.updatedBy = String(authUser._id);
         await settings.save();
 
         return res.status(200).json({
@@ -49,7 +49,7 @@ export const updatePlatformSettingsController = async (req: Request, res: Respon
         console.error('Error updating platform settings:', error);
         return res.status(500).json({
             success: false,
-            message: error.message || 'Failed to update platform settings',
+            message: 'Failed to update platform settings',
             data: null
         });
     }

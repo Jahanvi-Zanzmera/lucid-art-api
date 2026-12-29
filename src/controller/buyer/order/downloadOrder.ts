@@ -12,7 +12,7 @@ import { format } from 'date-fns';
 export const downloadOrderController = async (req: Request, res: Response) => {
     try {
         const { orderId } = req.params;
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
         const buyerId = authUser._id;
 
         if (!mongoose.Types.ObjectId.isValid(orderId)) {

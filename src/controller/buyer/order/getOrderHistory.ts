@@ -6,7 +6,7 @@ import { renameIdDeep } from '../../../service/renameId';
 
 export const getOrderHistoryController = async (req: Request, res: Response) => {
     try {
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
         const buyerId = authUser._id;
         const { page = 1, limit = 20 } = req.query;
 
@@ -103,7 +103,7 @@ export const getOrderHistoryController = async (req: Request, res: Response) => 
         console.error('Error fetching order history:', error);
         return res.status(500).json({
             success: false,
-            message: error.message || 'Failed to fetch order history',
+            message: 'Failed to fetch order history',
             data: null
         });
     }

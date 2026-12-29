@@ -4,29 +4,13 @@ import PaymentModel from '../../../model/payment.model';
 import LicenseAssignmentModel from '../../../model/license-assignment.model';
 import UserModel from '../../../model/user.model';
 import { generateInvoicePDF } from '../../../service/pdf/invoice-pdf.service';
-import { getPlatformSettings } from '../../../service/payment/stripe.service';
+import { calculatePlatformFee } from '../../../service/payment/pricing.service';
 import { format } from 'date-fns';
-
-/**
- * Calculate platform fee for a single payment
- */
-async function calculatePlatformFeeForPayment(amount: number): Promise<number> {
-    const settings = await getPlatformSettings();
-    const feePercentage = settings.platformFee.percentage / 100;
-    const minimumFee = settings.platformFee.minimumFee; // Already in cents
-
-    const platformFee = Math.max(
-        Math.round(amount * feePercentage),
-        minimumFee
-    );
-
-    return platformFee;
-}
 
 export const downloadInvoiceController = async (req: Request, res: Response) => {
     try {
         const { orderId } = req.params;
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
         const artistId = authUser._id;
 
         if (!mongoose.Types.ObjectId.isValid(orderId)) {
@@ -39,7 +23,7 @@ export const downloadInvoiceController = async (req: Request, res: Response) => 
 
         // Get payment/order
         const payment = await PaymentModel.findById(orderId)
-            .populate('artworkId', 'title')
+            .populate('artworkId', 'title assets primaryAssetIndex')
             .populate('buyerId', 'username email')
             .lean();
 
@@ -87,7 +71,7 @@ export const downloadInvoiceController = async (req: Request, res: Response) => 
         const artworkImageUrl = soldAsset?.url || '';
 
         // Calculate platform fee
-        const platformFee = await calculatePlatformFeeForPayment(payment.amount);
+        const platformFee = await calculatePlatformFee(payment.amount);
         const netAmount = payment.amount - platformFee;
 
         // Use logo URL from S3

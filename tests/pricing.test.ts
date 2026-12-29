@@ -2,7 +2,7 @@ import './helpers/env';
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import PlatformSettingsModel from '../src/model/platform-settings.model';
-import { calculatePaymentBreakdown, convertToCents, convertToDollars } from '../src/service/payment/stripe.service';
+import { calculatePaymentBreakdown, convertToCents, convertToDollars } from '../src/service/payment/pricing.service';
 
 const useFees = (percentage: number, minimumFee: number) =>
     mock.method(PlatformSettingsModel, 'findOne', async () => ({

@@ -29,7 +29,7 @@ export const getPaymentController = async (req: Request, res: Response) => {
         console.error('Error getting payment:', error);
         return res.status(500).json({
             success: false,
-            message: error.message || 'Failed to get payment',
+            message: 'Failed to get payment',
             data: null
         });
     }

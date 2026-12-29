@@ -6,7 +6,7 @@ import { renameIdDeep } from '../../../service/renameId';
 
 export const getSalesHistoryController = async (req: Request, res: Response) => {
     try {
-        const authUser = (req as any).authUser;
+        const authUser = req.authUser!;
         const artistId = authUser._id;
         const { page = 1, limit = 20 } = req.query;
 
@@ -101,7 +101,7 @@ export const getSalesHistoryController = async (req: Request, res: Response) => 
         console.error('Error fetching sales history:', error);
         return res.status(500).json({
             success: false,
-            message: error.message || 'Failed to fetch sales history',
+            message: 'Failed to fetch sales history',
             data: null
         });
     }

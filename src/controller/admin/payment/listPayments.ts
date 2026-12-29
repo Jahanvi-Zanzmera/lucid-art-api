@@ -65,7 +65,7 @@ export const listPaymentsController = async (req: Request, res: Response) => {
         console.error('Error listing payments:', error);
         return res.status(500).json({
             success: false,
-            message: error.message || 'Failed to list payments',
+            message: 'Failed to list payments',
             data: null
         });
     }
