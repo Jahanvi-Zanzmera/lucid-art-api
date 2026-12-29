@@ -9,7 +9,7 @@ export const updateEmailTemplateController = asyncHandler(async (req: Request, r
     try {
         const { templateId } = req.params;
         const { name, subject, htmlContent, textContent, variables, category, description, isActive } = req.body;
-        const adminId = req.authUser!?._id;
+        const adminId = req.authUser?._id;
 
         // Validate authentication
         if (!adminId) {

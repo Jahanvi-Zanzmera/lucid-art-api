@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { validationResult } from 'express-validator';
 import Artwork from '../../model/artwork.model';
 import Project from '../../model/project.model';
-import { invalidateArtworkCache } from '../common/getArtworkDetails';
+import { invalidateArtworkCache } from '../../service/artwork/artworkCache.service';
 
 export const deleteArtworkController = async (req: Request, res: Response) => {
     const errors = validationResult(req);
@@ -37,6 +37,7 @@ export const deleteArtworkController = async (req: Request, res: Response) => {
 
         return res.status(200).json({ success: true, message: 'Artwork deleted', data: [] });
     } catch (error) {
+        console.error('deleteArtwork failed:', error);
         return res.status(500).json({ success: false, message: 'INTERNAL_SERVER_ERROR', data: [] });
     }
 };
@@ -89,6 +90,7 @@ export const bulkDeleteArtworksController = async (req: Request, res: Response) 
             data: { deletedCount: result.deletedCount }
         });
     } catch (error) {
+        console.error('deleteArtwork failed:', error);
         return res.status(500).json({ success: false, message: 'INTERNAL_SERVER_ERROR', data: [] });
     }
 };

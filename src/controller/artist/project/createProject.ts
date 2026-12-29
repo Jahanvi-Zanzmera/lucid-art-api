@@ -11,16 +11,10 @@ export const createProjectController = async (req: Request, res: Response) => {
     }
     try {
         const authUser = req.authUser!;
-        let { title, description, categories, tags, artworkIds, coverArtworkId, status } = req.body || {};
+        const { title, description, categories, tags, coverArtworkId, status } = req.body || {};
+        let artworkIds = req.body?.artworkIds;
 
-        // Handle FormData array fields - ensure they're arrays
-        // When FormData sends multiple values with the same key, they might come as arrays or comma-separated strings
-        // if (categories && !Array.isArray(categories)) {
-        //     categories = typeof categories === 'string' ? [categories] : [];
-        // }
-        // if (tags && !Array.isArray(tags)) {
-        //     tags = typeof tags === 'string' ? [tags] : [];
-        // }
+        // A form field with a single value arrives as a plain string
         if (artworkIds && !Array.isArray(artworkIds)) {
             artworkIds = typeof artworkIds === 'string' ? [artworkIds] : [];
         }

@@ -1,303 +1,66 @@
 import { Request, Response } from 'express';
-import { Types } from 'mongoose';
+import type { FilterQuery, SortOrder } from 'mongoose';
+import type { IUser } from '../../interface/user.interface';
 import User from '../../model/user.model';
-import Artwork from '../../model/artwork.model';
-import LicenseAssignment from '../../model/license-assignment.model';
+import { rankArtistsByPopularity } from '../../service/artist/artistPopularity.service';
+import { fillFeaturedImages } from '../../service/artist/featuredImage.service';
 import { renameIdDeep } from '../../service/renameId';
 
-// Helper function to populate featured images from latest artwork
-// NOTE: This is a READ-ONLY operation. It dynamically populates the featuredImageUrl
-// for the API response without modifying the User document in the database.
-async function populateArtistFeaturedImages(artists: any[]) {
-    // Identify artists missing a featured image
-    const artistsWithoutImage = artists.filter(a => !a.featuredImageUrl);
-    if (artistsWithoutImage.length === 0) return artists;
+const MAX_PAGE_SIZE = 100;
+const PUBLIC_FIELDS = 'id username bio avtarUrl featuredImageUrl location createdAt updatedAt isVerified';
+const SORT_FIELDS = ['createdAt', 'updatedAt', 'username'];
 
-    const artistIds = artistsWithoutImage.map(a => new Types.ObjectId(a.id));
-
-    // Find latest published artwork for these artists
-    const latestArtworks = await Artwork.aggregate([
-        {
-            $match: {
-                artistId: { $in: artistIds },
-                status: 'published',
-                assets: { $exists: true, $ne: [] }
-            }
-        },
-        { $sort: { createdAt: -1 } },
-        {
-            $group: {
-                _id: '$artistId',
-                assets: { $first: '$assets' }
-            }
-        }
-    ]);
-
-    const artworkImageMap = new Map();
-    latestArtworks.forEach(art => {
-        if (art.assets && art.assets.length > 0) {
-            // Use the first asset's URL
-            const asset = art.assets[0];
-            // Prefer watermarked URL for public display if available, else standard URL
-            const url = asset.url;
-            if (url) {
-                artworkImageMap.set(art._id.toString(), url);
-            }
-        }
-    });
-
-    return artists.map(artist => {
-        if (!artist.featuredImageUrl && artworkImageMap.has(artist.id)) {
-            return {
-                ...artist,
-                featuredImageUrl: artworkImageMap.get(artist.id)
-            };
-        }
-        return artist;
-    });
-}
+const readText = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
 export const listPublicArtistsController = async (req: Request, res: Response) => {
+    const page = Math.max(parseInt(readText(req.query.page), 10) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(readText(req.query.limit), 10) || 50, 1), MAX_PAGE_SIZE);
+
     try {
-        const {
-            q,
-            page = '1',
-            limit = '50',
-            sortBy = 'createdAt',
-            sortOrder = 'desc',
-            popular, // New parameter: 'true' to filter by popularity
-            location, // Filter by location
-        } = req.query as Record<string, string>;
+        const search = readText(req.query.q);
+        const location = readText(req.query.location);
+        const requestedSort = readText(req.query.sortBy) || 'createdAt';
 
-        const pageNum = Math.max(parseInt(page as string, 10) || 1, 1);
-        const limitNum = Math.min(Math.max(parseInt(limit as string, 10) || 50, 1), 100); // Max 100 items per page
-        const skip = (pageNum - 1) * limitNum;
-
-        // Only return active artists
-        const filter: any = {
+        const filter: FilterQuery<IUser> = {
             role: 'artist',
             status: 'active',
             isDeleted: false,
+            ...(location && { location }),
         };
 
-        // Add location filter if provided
-        if (location && location.trim()) {
-            filter.location = location.trim();
+        const rankedIds = req.query.popular === 'true' ? await rankArtistsByPopularity(filter) : null;
+        const query: FilterQuery<IUser> = {
+            ...filter,
+            ...(rankedIds && { _id: { $in: rankedIds } }),
+            ...(search && { $text: { $search: search } }),
+        };
+        const total = await User.countDocuments(query);
+
+        let artists;
+        if (rankedIds && requestedSort === 'popularity') {
+            // The ranking is not stored, so the matching ids are ordered and paged here
+            const matchingIds = new Set((await User.find(query).select('_id').lean()).map(({ _id }) => String(_id)));
+            const pageIds = rankedIds.filter(id => matchingIds.has(id)).slice((page - 1) * limit, page * limit);
+            const pageArtists = await User.find({ _id: { $in: pageIds } }).select(PUBLIC_FIELDS).lean();
+            const artistById = new Map(pageArtists.map(artist => [String(artist._id), artist]));
+            artists = pageIds.map(id => artistById.get(id)).filter(artist => artist !== undefined);
+        } else {
+            const sortField = SORT_FIELDS.includes(requestedSort) ? requestedSort : 'createdAt';
+            const sortOrder: SortOrder = readText(req.query.sortOrder).toLowerCase() === 'asc' ? 1 : -1;
+            const sorted = User.find(query).select(PUBLIC_FIELDS).sort({ [sortField]: sortOrder });
+            if (sortField === 'username') sorted.collation({ locale: 'en', strength: 2 }); // Ignore case
+            artists = await sorted.skip((page - 1) * limit).limit(limit).lean();
         }
-
-        // Select only public fields (exclude sensitive data)
-        const selectFields = 'id username bio avtarUrl featuredImageUrl location createdAt updatedAt isVerified';
-
-        // If popular filter is requested, calculate popularity scores
-        if (popular === 'true') {
-            // Aggregate popularity metrics per artist
-            const popularityAggregation = await Artwork.aggregate([
-                {
-                    $match: {
-                        status: 'published', // Only count published artworks
-                    }
-                },
-                {
-                    $group: {
-                        _id: '$artistId',
-                        totalViews: { $sum: '$viewsCount' },
-                        totalSaves: { $sum: '$savesCount' },
-                        artworkCount: { $sum: 1 },
-                    }
-                }
-            ]);
-
-            // Get purchase counts per artist
-            const purchaseAggregation = await LicenseAssignment.aggregate([
-                {
-                    $match: {
-                        status: 'active', // Only count active purchases
-                    }
-                },
-                {
-                    $group: {
-                        _id: '$artistId',
-                        purchaseCount: { $sum: 1 },
-                    }
-                }
-            ]);
-
-            // Create maps for quick lookup
-            const popularityMap = new Map();
-            const purchaseMap = new Map();
-
-            popularityAggregation.forEach((item: any) => {
-                popularityMap.set(item._id.toString(), {
-                    totalViews: item.totalViews || 0,
-                    totalSaves: item.totalSaves || 0,
-                    artworkCount: item.artworkCount || 0,
-                });
-            });
-
-            purchaseAggregation.forEach((item: any) => {
-                purchaseMap.set(item._id.toString(), item.purchaseCount || 0);
-            });
-
-            // Calculate popularity score for each artist
-            // Score = (views * 0.1) + (saves * 5) + (purchases * 10)
-            // This weights purchases highest, then saves, then views
-            const artistScores: Array<{ artistId: string; popularityScore: number }> = [];
-
-            // Get all active artists (already filtered by location if provided)
-            const allArtists = await User.find(filter).select('_id').lean();
-
-            allArtists.forEach((artist: any) => {
-                const artistId = artist._id.toString();
-                const popularity = popularityMap.get(artistId) || { totalViews: 0, totalSaves: 0, artworkCount: 0 };
-                const purchases = purchaseMap.get(artistId) || 0;
-
-                // Only include artists with at least some engagement
-                if (popularity.totalViews > 0 || popularity.totalSaves > 0 || purchases > 0) {
-                    const popularityScore =
-                        (popularity.totalViews * 0.1) +
-                        (popularity.totalSaves * 5) +
-                        (purchases * 10);
-
-                    artistScores.push({
-                        artistId,
-                        popularityScore,
-                    });
-                }
-            });
-
-            // Sort by popularity score descending
-            artistScores.sort((a, b) => b.popularityScore - a.popularityScore);
-
-            // Get artist IDs in popularity order (convert to ObjectId)
-            const popularArtistIds = artistScores.map(item => new Types.ObjectId(item.artistId));
-
-            // If no popular artists found, return empty result
-            if (popularArtistIds.length === 0) {
-                return res.status(200).json({
-                    success: true,
-                    message: 'Artists fetched successfully',
-                    data: {
-                        items: [],
-                        page: pageNum,
-                        limit: limitNum,
-                        total: 0,
-                        totalPages: 0,
-                    },
-                });
-            }
-
-            // Build query with popularity filter
-            const query = User.find({
-                ...filter,
-                _id: { $in: popularArtistIds },
-                ...(q && q.trim() ? { $text: { $search: q.trim() } } : {}),
-            }).select(selectFields);
-
-            // Sort by popularity order (maintain the order from artistScores)
-            const [itemsRaw, total] = await Promise.all([
-                query.lean(),
-                User.countDocuments({
-                    ...filter,
-                    _id: { $in: popularArtistIds },
-                }),
-            ]);
-
-            // Sort items by popularity order first
-            const itemsMap = new Map(itemsRaw.map((item: any) => [item._id.toString(), item]));
-            let sortedItems = artistScores
-                .map(score => itemsMap.get(score.artistId))
-                .filter(Boolean);
-
-            // Apply additional sorting by sortBy/sortOrder if provided
-            if (sortBy && sortBy !== 'popularity') {
-                sortedItems.sort((a: any, b: any) => {
-                    let aValue: any;
-                    let bValue: any;
-
-                    switch (sortBy) {
-                        case 'createdAt':
-                            aValue = new Date(a.createdAt || 0).getTime();
-                            bValue = new Date(b.createdAt || 0).getTime();
-                            break;
-                        case 'updatedAt':
-                            aValue = new Date(a.updatedAt || 0).getTime();
-                            bValue = new Date(b.updatedAt || 0).getTime();
-                            break;
-                        case 'username':
-                            aValue = (a.username || '').toLowerCase();
-                            bValue = (b.username || '').toLowerCase();
-                            break;
-                        default:
-                            return 0;
-                    }
-
-                    // Normalize sortOrder to lowercase for comparison
-                    const normalizedSortOrder = (sortOrder || 'desc').toLowerCase();
-
-                    // For ascending: a < b returns -1 (a before b), a > b returns 1 (b before a)
-                    // For descending: a < b returns 1 (b before a), a > b returns -1 (a before b)
-                    if (aValue < bValue) return normalizedSortOrder === 'asc' ? -1 : 1;
-                    if (aValue > bValue) return normalizedSortOrder === 'asc' ? 1 : -1;
-                    return 0;
-                });
-            }
-
-            // Apply pagination
-            sortedItems = sortedItems.slice(skip, skip + limitNum);
-
-            let items = renameIdDeep(sortedItems);
-
-            // Populate missing featured images
-            items = await populateArtistFeaturedImages(items);
-
-            return res.status(200).json({
-                success: true,
-                message: 'Artists fetched successfully',
-                data: {
-                    items,
-                    page: pageNum,
-                    limit: limitNum,
-                    total,
-                    totalPages: Math.ceil(total / limitNum),
-                },
-            });
-        }
-
-        // Normal query without popularity filter
-        // Normalize sortOrder to lowercase for comparison
-        const normalizedSortOrder = (sortOrder || 'desc').toLowerCase();
-        const sort: Record<string, 1 | -1> = { [sortBy]: normalizedSortOrder === 'asc' ? 1 : -1 };
-
-        const baseFilter = q && q.trim() ? { ...filter, $text: { $search: q.trim() } } : filter;
-        const query = User.find(baseFilter).select(selectFields);
-
-        // Build query with sorting
-        let finalQuery = query.sort(sort);
-
-        // For username sorting, use case-insensitive collation
-        if (sortBy === 'username') {
-            finalQuery = finalQuery.collation({ locale: 'en', strength: 2 }); // Case-insensitive sorting
-        }
-
-        const [itemsRaw, total] = await Promise.all([
-            finalQuery.skip(skip).limit(limitNum).lean(),
-            User.countDocuments(baseFilter),
-        ]);
-
-        let items = renameIdDeep(itemsRaw);
-
-        // Populate missing featured images
-        items = await populateArtistFeaturedImages(items);
 
         return res.status(200).json({
             success: true,
             message: 'Artists fetched successfully',
             data: {
-                items,
-                page: pageNum,
-                limit: limitNum,
+                items: await fillFeaturedImages(renameIdDeep(artists)),
+                page,
+                limit,
                 total,
-                totalPages: Math.ceil(total / limitNum),
+                totalPages: Math.ceil(total / limit),
             },
         });
     } catch (error) {
@@ -305,16 +68,9 @@ export const listPublicArtistsController = async (req: Request, res: Response) =
         return res.status(500).json({
             success: false,
             message: 'Failed to fetch artists',
-            data: {
-                items: [],
-                page: 1,
-                limit: 50,
-                total: 0,
-                totalPages: 0,
-            }
+            data: { items: [], page: 1, limit: 50, total: 0, totalPages: 0 },
         });
     }
 };
 
 export default listPublicArtistsController;
-

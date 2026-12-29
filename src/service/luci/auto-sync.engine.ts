@@ -101,7 +101,7 @@ export const AutoSyncEngine = {
    * Handle a change event
    */
   async handleChange(collectionName: string, change: any) {
-    const { operationType, fullDocument } = change;
+    const { fullDocument } = change;
 
     if (!fullDocument) {
       console.warn(`[Auto-Sync] No full document for ${collectionName} change`);

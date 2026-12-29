@@ -33,7 +33,7 @@ class AdminQueryHandler {
 
                 // Users
                 case AdminIntent.USER_STATS:
-                    return await this.handleUserStats(params);
+                    return await this.handleUserStats();
 
                 case AdminIntent.USER_GROWTH:
                     return await this.handleUserGrowth(params);
@@ -52,7 +52,7 @@ class AdminQueryHandler {
 
                 // Content
                 case AdminIntent.ARTWORK_STATS:
-                    return await this.handleArtworkStats(params);
+                    return await this.handleArtworkStats();
 
                 case AdminIntent.TRENDING_ARTWORKS:
                     return await this.handleTrendingArtworks(params);
@@ -67,7 +67,7 @@ class AdminQueryHandler {
 
                 case AdminIntent.REPORTS_SUMMARY:
                 case AdminIntent.REPORTS_LIST:
-                    return await this.handleReportsSummary(params);
+                    return await this.handleReportsSummary();
 
                 // Payments
                 case AdminIntent.PAYMENT_SUMMARY:
@@ -181,8 +181,8 @@ ${data.byPeriod.length > 0
     // USER HANDLERS
     // ============================================================================
 
-    private async handleUserStats(params: any): Promise<any> {
-        const data = await adminDataService.getUserStats(params);
+    private async handleUserStats(): Promise<any> {
+        const data = await adminDataService.getUserStats();
 
         const response = `👥 **User Statistics**
 
@@ -339,8 +339,8 @@ ${data.buyers.map((b, i) =>
     // CONTENT HANDLERS
     // ============================================================================
 
-    private async handleArtworkStats(params: any): Promise<any> {
-        const data = await adminDataService.getArtworkStats(params);
+    private async handleArtworkStats(): Promise<any> {
+        const data = await adminDataService.getArtworkStats();
 
         const response = `🖼️ **Artwork Statistics**
 
@@ -443,8 +443,8 @@ ${data.count > 5 ? `\n_...and ${data.count - 5} more_` : ''}`;
         };
     }
 
-    private async handleReportsSummary(params: any): Promise<any> {
-        const data = await adminDataService.getReportsSummary(params);
+    private async handleReportsSummary(): Promise<any> {
+        const data = await adminDataService.getReportsSummary();
 
         const statusEmoji = data.pending > 0 ? '⚠️' : '✅';
 

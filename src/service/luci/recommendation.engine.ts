@@ -302,6 +302,7 @@ export const RecommendationEngine = {
 
       return payments.map(id => id.toString());
     } catch (error) {
+      console.error('[Owned Artworks Error]', error);
       return [];
     }
   },

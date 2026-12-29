@@ -36,6 +36,7 @@ export const removeFromLightboxController = async (req: Request, res: Response) 
 
         return res.status(200).json({ success: true, message: 'Removed from lightbox', data: doc ? renameId(doc) : null });
     } catch (error) {
+        console.error('removeFromLightbox failed:', error);
         return res.status(500).json({ success: false, message: 'INTERNAL_SERVER_ERROR', data: [] });
     }
 };

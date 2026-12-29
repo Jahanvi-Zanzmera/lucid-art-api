@@ -162,9 +162,6 @@ export function createArtworkWorker(): Worker<ArtworkCreationJobData, ArtworkCre
     );
 
     // Handle worker events
-    worker.on('completed', (job: any) => {
-    });
-
     worker.on('failed', (job: any, err: any) => {
         console.error(`❌ Job ${job?.id} failed:`, err);
     });

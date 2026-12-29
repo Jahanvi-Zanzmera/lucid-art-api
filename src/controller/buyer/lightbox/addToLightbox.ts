@@ -31,6 +31,7 @@ export const addToLightboxController = async (req: Request, res: Response) => {
 
         return res.status(200).json({ success: true, message: 'Added to lightbox', data: renameId(doc) });
     } catch (error) {
+        console.error('addToLightbox failed:', error);
         return res.status(500).json({ success: false, message: 'INTERNAL_SERVER_ERROR', data: [] });
     }
 };

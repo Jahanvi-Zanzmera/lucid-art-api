@@ -7,6 +7,7 @@
 import { Request, Response } from 'express';
 import { validationResult } from 'express-validator';
 import Artwork from '../../model/artwork.model';
+import { parseArrayField } from '../../utils/parseArrayField';
 import { queueArtworkCreation, getJobStatus } from '../../service/queue/artworkQueue';
 
 /**
@@ -72,22 +73,10 @@ export const createArtworkAsyncController = async (req: Request, res: Response) 
             title,
             description,
             orientation,
-            license: Array.isArray(license) ? license : JSON.parse(license || '[]'),
-            categories: categories
-                ? Array.isArray(categories)
-                    ? categories
-                    : JSON.parse(categories || '[]')
-                : [],
-            style: style
-                ? Array.isArray(style)
-                    ? style
-                    : JSON.parse(style || '[]')
-                : [],
-            model: model
-                ? Array.isArray(model)
-                    ? model
-                    : JSON.parse(model || '[]')
-                : [],
+            license: parseArrayField(license),
+            categories: parseArrayField(categories),
+            style: parseArrayField(style),
+            subjectModel: parseArrayField(model),
             fileSize,
             toolsUsed,
             realPersonTalent,
@@ -99,7 +88,7 @@ export const createArtworkAsyncController = async (req: Request, res: Response) 
 
         // Add project if provided
         if (projectId) {
-            artworkData.project = projectId;
+            artworkData.projectId = projectId;
         }
 
         // Create artwork

@@ -75,14 +75,10 @@ const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes TTL
 if (typeof process !== 'undefined' && !process.env.VERCEL) {
   setInterval(() => {
     const now = Date.now();
-    let cleaned = 0;
     for (const [key, entry] of embeddingCache.entries()) {
       if (now - entry.timestamp > CACHE_TTL_MS) {
         embeddingCache.delete(key);
-        cleaned++;
       }
-    }
-    if (cleaned > 0) {
     }
   }, 10 * 60 * 1000);
 }
@@ -482,7 +478,8 @@ export const qdrantService = {
         const expanded = await expansionChain.invoke({ question: query, role });
         const additionalQueries = expanded.split('\n').filter(q => q.trim()).slice(0, 3);
         allQueries = [query, ...additionalQueries];
-      } catch (e) {
+      } catch (error) {
+        console.warn('[Qdrant] Query expansion failed, using the original query:', error);
       }
     }
 
@@ -574,7 +571,8 @@ Ranking (e.g., "3,1,2,4"):
         if (order.length === finalResults.length) {
           finalResults = order.map(i => finalResults[i]).filter(Boolean);
         }
-      } catch (e) {
+      } catch (error) {
+        console.warn('[Qdrant] Reranking failed, using the original order:', error);
       }
     }
 
@@ -855,11 +853,8 @@ Provide your brief, helpful response:`);
         }
       }
 
-      collectionStatus.forEach(c => {
-        const status = c.synced ? '✅' : '⚠️';
-      });
-
       if (needsSync) {
+        console.warn('[Qdrant] Some collections are empty. An admin can fill them with POST /api/luci/qdrant/sync.');
       }
 
       return {
@@ -926,13 +921,15 @@ Provide your brief, helpful response:`);
       // Delete and recreate artist collection
       try {
         await qdrantClient.deleteCollection(ARTIST_COLLECTION);
-      } catch (e) {
+      } catch {
+        // The collection may not exist yet
       }
 
       // Delete and recreate buyer collection
       try {
         await qdrantClient.deleteCollection(BUYER_COLLECTION);
-      } catch (e) {
+      } catch {
+        // The collection may not exist yet
       }
 
       // Recreate with correct dimensions
@@ -1038,7 +1035,7 @@ Provide your brief, helpful response:`);
         if (collectionInfo.points_count === 0) {
           await qdrantService.syncCategoryOptionsToQdrant();
         }
-      } catch (e) {
+      } catch {
         await qdrantService.initializeCollections();
         await qdrantService.syncCategoryOptionsToQdrant();
       }
@@ -1107,7 +1104,8 @@ Provide your brief, helpful response:`);
       // Delete existing
       try {
         await qdrantClient.deleteCollection(CATEGORY_COLLECTION);
-      } catch (e) {
+      } catch {
+        // The collection may not exist yet
       }
 
       // Create new

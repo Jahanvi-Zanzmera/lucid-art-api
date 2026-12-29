@@ -1,6 +1,4 @@
-import { SessionData } from "./types";
-
-export function getQuickGreetingResponse(message: string, session: SessionData): string | null {
+export function getQuickGreetingResponse(message: string): string | null {
   const lowerMessage = message.toLowerCase().trim();
 
   // Remove punctuation for better matching

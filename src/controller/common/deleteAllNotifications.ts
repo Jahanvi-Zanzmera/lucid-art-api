@@ -51,9 +51,6 @@ export const deleteAllNotificationsController = asyncHandler(async (req: Request
         deleteQuery.read = read;
     }
 
-    // Get count before deletion
-    const countBeforeDelete = await Notification.countDocuments(deleteQuery);
-
     // Delete all matching notifications
     const result = await Notification.deleteMany(deleteQuery);
 

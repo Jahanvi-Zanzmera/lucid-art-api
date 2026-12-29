@@ -186,19 +186,7 @@ export const seedQuestionnaireData = async () => {
         ];
 
         // Insert questions
-        const createdQuestions = await QuestionnaireQuestionModel.insertMany(questions);
-
-        // Create questionnaire template
-        // const template = new QuestionnaireTemplateModel({
-        //     name: "Artist Onboarding Questionnaire",
-        //     description: "Comprehensive questionnaire for artist applications",
-        //     version: "1.0",
-        //     questions: createdQuestions.map(q => q._id),
-        //     isActive: true
-        // });
-
-        // await template.save();
-
+        await QuestionnaireQuestionModel.insertMany(questions);
     } catch (error) {
         console.error('Error seeding questionnaire data:', error);
         throw error; // Re-throw to allow calling code to handle

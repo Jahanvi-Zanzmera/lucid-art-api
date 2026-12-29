@@ -26,7 +26,6 @@ export const createLicenseConfigController = async (req: Request, res: Response)
             name,
             description,
             durationYears,
-            validUntil, // Legacy support
             isPerpetual = false,
             autoRenew = false,
             usageRights = [],
@@ -41,20 +40,6 @@ export const createLicenseConfigController = async (req: Request, res: Response)
             resaleAllowed = false,
             modificationAllowed = false
         }: CreateLicenseConfigRequest = req.body;
-
-        // Check if configuration name already exists
-        // const existingConfiguration = await License.findOne({
-        //     licenseType,
-        //     isReusable: true
-        // });
-
-        // if (existingConfiguration) {
-        //     res.status(409).json({
-        //         success: false,
-        //         message: 'License configuration with this name already exists'
-        //     });
-        //     return;
-        // }
 
         // Create the license configuration
         const newLicense = new License({

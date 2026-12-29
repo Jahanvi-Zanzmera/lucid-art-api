@@ -63,6 +63,7 @@ export const listReportsController = async (req: Request, res: Response) => {
             }
         });
     } catch (error) {
+        console.error('listReports failed:', error);
         return res.status(500).json({ success: false, message: 'INTERNAL_SERVER_ERROR', data: [] });
     }
 };

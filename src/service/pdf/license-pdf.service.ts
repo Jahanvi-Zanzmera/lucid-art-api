@@ -102,7 +102,6 @@ function addFormattedText(
 function formatContentSections(doc: PDFKit.PDFDocument, content: string): void {
     const lines = content.split('\n');
     let inList = false;
-    let lastSectionNumber = 0;
     let isFirstSection = true;
 
     for (let i = 0; i < lines.length; i++) {
@@ -163,7 +162,6 @@ function formatContentSections(doc: PDFKit.PDFDocument, content: string): void {
                 color: COLOR_NIGHT_SKY
             });
             doc.moveDown(0.5);
-            lastSectionNumber = sectionNumber;
             continue;
         }
 
@@ -385,9 +383,7 @@ export async function generateLicensePDF(
             // Get current position and page dimensions
             const currentY = doc.y;
             const pageHeight = 792; // Letter size height in points
-            const topMargin = 60;
             const bottomMargin = 50;
-            const usableHeight = pageHeight - topMargin - bottomMargin;
             const maxY = pageHeight - bottomMargin; // Maximum Y before bottom margin
             const spaceAvailable = maxY - currentY;
 

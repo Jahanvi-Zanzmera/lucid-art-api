@@ -73,6 +73,7 @@ export const listUsersController = async (req: Request, res: Response) => {
             },
         });
     } catch (error) {
+        console.error('listUsers failed:', error);
         return res.status(500).json({ success: false, message: 'INTERNAL_SERVER_ERROR', data: [] });
     }
 };

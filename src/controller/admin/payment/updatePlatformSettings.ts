@@ -8,7 +8,7 @@ export const updatePlatformSettingsController = async (req: Request, res: Respon
         const authUser = req.authUser!;
         const updates: UpdatePlatformSettingsRequest = req.body;
 
-        let settings = await getPlatformSettings();
+        const settings = await getPlatformSettings();
 
         // Update fields if provided
         if (updates.platformFee) {

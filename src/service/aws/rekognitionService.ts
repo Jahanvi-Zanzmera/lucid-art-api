@@ -22,9 +22,11 @@ if (isVercel) {
   ffmpegBinaryPath = '/opt/bin/ffmpeg';
   ffprobeBinaryPath = '/opt/bin/ffprobe';
 } else {
-  // Local development: Use npm packages
+  // Loaded only here: the installers throw on platforms they have no binary for
+  /* eslint-disable @typescript-eslint/no-require-imports */
   const ffmpegInstaller = require('@ffmpeg-installer/ffmpeg');
   const ffprobeInstaller = require('@ffprobe-installer/ffprobe');
+  /* eslint-enable @typescript-eslint/no-require-imports */
   ffmpegBinaryPath = ffmpegInstaller.path;
   ffprobeBinaryPath = ffprobeInstaller.path;
 }
@@ -350,12 +352,6 @@ export async function getVideoDescription(videoBuffer: Buffer): Promise<string> 
       throw new Error('Invalid or empty video buffer');
     }
 
-    const videoSizeMB = (videoBuffer.length / (1024 * 1024)).toFixed(2);
-    console.log(`📊 [Video Analysis] Is Buffer: ${Buffer.isBuffer(videoBuffer)}`);
-
-    // Detect video format
-    const format = detectVideoFormat(videoBuffer);
-
     // For video analysis, we need to use S3 bucket as Rekognition Video doesn't support direct buffer
     // However, for chatbot use case, we'll analyze first frame + sample frames from the video
 
@@ -533,11 +529,6 @@ function detectVideoFormat(buffer: Buffer): string {
   if (buffer.length < 12) {
     return 'Unknown';
   }
-
-  // Log first 12 bytes for debugging
-  const headerHex = buffer.slice(0, 12).toString('hex');
-  const headerString = buffer.slice(0, 12).toString('binary');
-  console.log(`  🔤 [detectVideoFormat] Header (string): ${headerString.replace(/[^\x20-\x7E]/g, '.')}`);
 
   // MP4/MOV (ftyp signature)
   const ftypCheck = buffer.slice(4, 8).toString();

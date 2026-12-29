@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { seedQuestionnaireData } from '../controller/artist/seedQuestionnaireData';
+import { seedQuestionnaireData } from '../service/questionnaire/questionnaireSeed.service';
 
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/lucid-art';
 

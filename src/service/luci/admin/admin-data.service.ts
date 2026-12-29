@@ -244,7 +244,7 @@ class AdminDataService {
     /**
      * Get user statistics
      */
-    async getUserStats(params?: AdminQueryParams): Promise<{
+    async getUserStats(): Promise<{
         total: number;
         artists: number;
         buyers: number;
@@ -580,7 +580,7 @@ class AdminDataService {
     /**
      * Get artwork statistics
      */
-    async getArtworkStats(params?: AdminQueryParams): Promise<{
+    async getArtworkStats(): Promise<{
         total: number;
         published: number;
         draft: number;
@@ -821,7 +821,7 @@ class AdminDataService {
     /**
      * Get reports summary
      */
-    async getReportsSummary(params?: AdminQueryParams): Promise<{
+    async getReportsSummary(): Promise<{
         total: number;
         pending: number;
         resolved: number;

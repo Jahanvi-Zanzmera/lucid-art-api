@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import LicenseAssignment from '../../model/license-assignment.model';
 import { validationResult } from 'express-validator';
 import License from '../../model/license.model';
 
@@ -35,7 +36,6 @@ export const deleteLicenseConfigController = async (req: Request, res: Response)
         }
 
         // Check if this configuration is being used in any assignments
-        const LicenseAssignment = require('../../model/license-assignment.model').default;
         const assignmentsUsingConfiguration = await LicenseAssignment.countDocuments({
             licenseId: id
         });

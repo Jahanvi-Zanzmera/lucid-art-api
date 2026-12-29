@@ -25,7 +25,6 @@ export const getSalesHistoryController = async (req: Request, res: Response) => 
         const total = await PaymentModel.countDocuments({ artistId });
 
         // Get license assignments for these payments
-        const paymentIds = payments.map(p => p._id);
         const licenseAssignments = await LicenseAssignmentModel.find({
             artistId,
         })

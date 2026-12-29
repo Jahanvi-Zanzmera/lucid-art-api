@@ -28,23 +28,6 @@ export const updateLicenseConfigController = async (req: Request, res: Response)
             return;
         }
 
-        // // Check if configuration name already exists (if being updated)
-        // if (updateData.name) {
-        //     const existingConfiguration = await License.findOne({
-        //         name: updateData.name,
-        //         isReusable: true,
-        //         _id: { $ne: id }
-        //     });
-
-        //     if (existingConfiguration) {
-        //         res.status(409).json({
-        //             success: false,
-        //             message: 'License configuration with this name already exists'
-        //         });
-        //         return;
-        //     }
-        // }
-
         const updatedLicense = await License.findByIdAndUpdate(
             id,
             updateData,

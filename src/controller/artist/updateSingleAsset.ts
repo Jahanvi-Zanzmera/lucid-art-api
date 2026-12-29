@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { validationResult } from 'express-validator';
 import Artwork from '../../model/artwork.model';
 import { renameId } from '../../service/renameId';
-import { invalidateArtworkCache } from '../common/getArtworkDetails';
+import { invalidateArtworkCache } from '../../service/artwork/artworkCache.service';
 import { uploadMultipleFilesToS3, invokeWatermarkLambda, createAssetsFromS3Keys } from '../../service/aws/s3Service';
 import { ArtworkAsset } from '../../interface/artwork.interface';
 

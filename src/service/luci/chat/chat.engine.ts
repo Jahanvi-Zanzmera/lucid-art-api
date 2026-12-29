@@ -108,9 +108,7 @@ export const ChatEngine = {
         const lastVideoDescription = SessionManager.getLastVideoDescription(userId);
         if (lastVideoDescription) {
           videoDescription = lastVideoDescription;
-        } else {
         }
-      } else {
       }
     }
 
@@ -383,15 +381,13 @@ Format your response as JSON:
         };
       } else if (isArtworkMetadataQuery || wantsTitleSuggestion || wantsDescription) {
         // Let it fall through to GPT with enhanced message
-      } else {
       }
-    } else {
     }
 
     // ========== QUICK RESPONSE FOR SIMPLE GREETINGS (No LLM needed) ==========
     // Only use quick greeting if no image/video was shared
     if (!imageDescription && !videoDescription) {
-      const simpleGreetingResponse = getQuickGreetingResponse(message, session);
+      const simpleGreetingResponse = getQuickGreetingResponse(message);
       if (simpleGreetingResponse) {
         SessionManager.addMessage(userId, "assistant", simpleGreetingResponse);
 
@@ -411,7 +407,7 @@ Format your response as JSON:
       }
     }
 
-//     // ========== PREDEFINED Q&A RESPONSES BASED ON SASSINESS LEVEL ==========
+    // ========== PREDEFINED Q&A RESPONSES BASED ON SASSINESS LEVEL ==========
 //     // Check if we have a predefined answer for this question at the user's sassiness level
     const predefinedResponse = SassinessEngine.findPredefinedResponse(message, sassinessLevel);
     if (predefinedResponse) {
@@ -704,7 +700,7 @@ Respond to the user's question using their actual data. Be conversational and he
           ]);
           totalProjectViews = projectViewsResult[0]?.totalViews || 0;
           projectCount = projectViewsResult[0]?.projectCount || 0;
-        } catch (error) {
+        } catch {
           // If viewsCount field doesn't exist, just get project count
           const projects = await Project.find({ artistId: artistObjectId, status: "published" }).lean();
           projectCount = projects.length;
@@ -1009,9 +1005,6 @@ Example format:
 
       // Check if we have image OR video context (either from current request or previous session)
       // Priority: current video > current image > session video > session image
-      const currentImageDescription = imageDescription || session.lastImageDescription;
-      const currentVideoDescription = videoDescription || session.lastVideoDescription;
-
       // Prioritize video description if available (video takes precedence)
       let currentMediaDescription: string | null | undefined;
       let mediaType: string;
@@ -1659,9 +1652,7 @@ Write ONLY the description, no additional commentary.`;
       SessionManager.clearLastImageDescription(userId);
     }
 
-//     SessionManager.addMessage(userId, "user", enhancedMessage);
-
-//     // ========== SMART VIDEO DESCRIPTION HANDLER (STREAMING) ==========
+    // ========== SMART VIDEO DESCRIPTION HANDLER (STREAMING) ==========
     if (videoDescription) {
       const lowerMessage = (message || "").toLowerCase().trim();
 
@@ -1863,7 +1854,7 @@ Format your response as JSON:
     // ========== QUICK RESPONSE FOR SIMPLE GREETINGS (No LLM needed) ==========
     // Only use quick greeting if no image/video was shared
     if (!imageDescription && !videoDescription) {
-      const simpleGreetingResponse = getQuickGreetingResponse(message, session);
+      const simpleGreetingResponse = getQuickGreetingResponse(message);
       if (simpleGreetingResponse) {
         SessionManager.addMessage(userId, "assistant", simpleGreetingResponse);
 
@@ -2022,7 +2013,7 @@ Respond to the user's question using their actual data. Be conversational and he
           ]);
           totalProjectViews = projectViewsResult[0]?.totalViews || 0;
           projectCount = projectViewsResult[0]?.projectCount || 0;
-        } catch (error) {
+        } catch {
           // If viewsCount field doesn't exist, just get project count
           const projects = await Project.find({ artistId: artistObjectId, status: "published" }).lean();
           projectCount = projects.length;

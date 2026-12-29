@@ -21,7 +21,7 @@ const BREVO_API_BASE = 'https://api.brevo.com/v3/smtp/email';
 export async function sendEmailViaBrevo(params: SendEmailParams): Promise<void> {
     const apiKey = process.env.BREVO_API_KEY || '';
     if (!apiKey) {
-        console.error('❌ [Brevo] BREVO_API_KEY not configured in environment');
+        console.error('[Brevo] BREVO_API_KEY not configured in environment');
         throw new Error('BREVO_API_KEY not configured');
     }
 
@@ -39,7 +39,7 @@ export async function sendEmailViaBrevo(params: SendEmailParams): Promise<void> 
     }
 
     try {
-        const response = await axios.post(BREVO_API_BASE, body, {
+        await axios.post(BREVO_API_BASE, body, {
             headers: {
                 'Content-Type': 'application/json',
                 'api-key': apiKey,
@@ -52,12 +52,11 @@ export async function sendEmailViaBrevo(params: SendEmailParams): Promise<void> 
         const data = err?.response?.data;
         const text = typeof data === 'string' ? data : JSON.stringify(data);
 
-        console.error(`❌ [Brevo] Email send failed to ${params.toEmail}:`, {
+        console.error(`[Brevo] Email send failed:`, {
             status,
             errorMessage: err.message,
             responseData: data,
             apiUrl: BREVO_API_BASE,
-            hasApiKey: !!apiKey,
         });
 
         throw new Error(`Brevo send failed: ${status || 'ERR'} ${text || err?.message || ''}`);

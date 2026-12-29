@@ -6,13 +6,17 @@ const LISTABLE_FIELDS = {
   title: 1, name: 1, type: 1, description: 1, status: 1, categories: 1, artworkIds: 1, viewsCount: 1, price: 1, createdAt: 1
 };
 
+interface QueryResult {
+  success: boolean;
+  data: any[];
+  count: number;
+  query: string;
+  publishedCount?: number;
+  draftCount?: number;
+}
+
 export const MongoDBQueryEngine = {
-  async executeQuery(intent: IntentResult, session: SessionData): Promise<{
-    success: boolean;
-    data: any[];
-    count: number;
-    query: string;
-  }> {
+  async executeQuery(intent: IntentResult, session: SessionData): Promise<QueryResult> {
     const { entities } = intent;
     const db = mongoose.connection.db;
 
@@ -117,7 +121,6 @@ export const MongoDBQueryEngine = {
             data: userProjects,
             count: totalCount,
             query: `my_projects`,
-            // @ts-ignore - Adding extra fields for formatting
             publishedCount,
             draftCount
           };
@@ -176,7 +179,7 @@ export const MongoDBQueryEngine = {
     }
   },
 
-  formatResults(queryResult: { success: boolean; data: any[]; count: number; query: string }): string {
+  formatResults(queryResult: QueryResult): string {
     if (!queryResult.success || queryResult.data.length === 0) {
       return "No results found for your query.";
     }
@@ -284,10 +287,8 @@ export const MongoDBQueryEngine = {
     // MY PROJECTS format - User's own projects
     if (queryResult.query === "my_projects") {
       const projects = queryResult.data;
-      // @ts-ignore - accessing extra fields
-      const publishedCount = (queryResult as any).publishedCount || 0;
-      // @ts-ignore
-      const draftCount = (queryResult as any).draftCount || 0;
+      const publishedCount = queryResult.publishedCount ?? 0;
+      const draftCount = queryResult.draftCount ?? 0;
 
       if (projects.length === 0) {
         return `📁 **Your Projects**\n\nYou don't have any projects yet! Start creating your first project to organize your artworks. 🎨`;

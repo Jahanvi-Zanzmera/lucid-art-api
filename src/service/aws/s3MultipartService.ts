@@ -66,10 +66,6 @@ function getS3Client(): S3Client {
         throw new Error('AWS credentials not configured. Please set AWS__ACCESS__KEY and AWS__SECRET__KEY.');
     }
 
-    if (process.env.NODE_ENV === 'development') {
-        console.log(`🔍 S3 Client Configuration - Region: ${envRegion}, Bucket: ${getTrimmedEnv('BUCKET_NAME')}`);
-    }
-
     // Remove any whitespace characters that could corrupt signatures
     const cleanAccessKeyId = accessKeyId.replace(/\s/g, '');
     const cleanSecretAccessKey = secretAccessKey.replace(/\s/g, '');

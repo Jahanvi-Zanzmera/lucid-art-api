@@ -5,6 +5,7 @@ import Project from '../../model/project.model';
 import License from '../../model/license.model';
 import { uploadMultipleFilesToS3, checkAndUpdateWatermarkedImages, updateWatermarkedUrls, createAssetsFromS3Keys, invokeWatermarkLambda } from '../../service/aws/s3Service';
 import { Types } from 'mongoose';
+import { parseArrayField } from '../../utils/parseArrayField';
 import { renameId } from '../../service/renameId';
 
 export const createArtworkController = async (req: Request, res: Response) => {
@@ -47,64 +48,13 @@ export const createArtworkController = async (req: Request, res: Response) => {
             minPrintPrice
         } = req.body || {};
 
-        // Parse JSON strings to arrays with error handling
-        let categories = [];
-        let tags = [];
-        let style = [];
-        let mood = [];
-        let license = [];
-        let model = [];
-
-        try {
-            license = Array.isArray(licenseRaw) ? licenseRaw :
-                (typeof licenseRaw === 'string' ? JSON.parse(licenseRaw) : []);
-        } catch (e) {
-            console.error('Error parsing license:', e);
-            license = [];
-        }
-
-        try {
-            categories = Array.isArray(categoriesRaw) ? categoriesRaw :
-                (typeof categoriesRaw === 'string' ? JSON.parse(categoriesRaw) : []);
-        } catch (e) {
-            console.error('Error parsing categories:', e);
-            categories = [];
-        }
-
-        try {
-            tags = Array.isArray(tagsRaw) ? tagsRaw :
-                (typeof tagsRaw === 'string' ? JSON.parse(tagsRaw) : []);
-        } catch (e) {
-            console.error('Error parsing tags:', e);
-            tags = [];
-        }
-
-        try {
-            style = Array.isArray(styleRaw) ? styleRaw :
-                (typeof styleRaw === 'string' ? JSON.parse(styleRaw) : []);
-        } catch (e) {
-            console.error('Error parsing style:', e);
-            style = [];
-        }
-
-        try {
-            mood = Array.isArray(moodRaw) ? moodRaw :
-                (typeof moodRaw === 'string' ? JSON.parse(moodRaw) : []);
-        } catch (e) {
-            console.error('Error parsing mood:', e);
-            mood = [];
-        }
-
-        // Parse model/subjectModel (new field - frontend sends as 'model')
-        try {
-            model = Array.isArray(modelRaw) ? modelRaw :
-                (typeof modelRaw === 'string' ? JSON.parse(modelRaw) : []);
-        } catch (e) {
-            console.error('Error parsing model:', e);
-            model = [];
-        }
-        // Store as subjectModel in database (to avoid Mongoose 'model' conflict)
-        const subjectModel = model;
+        // Multipart forms send arrays as JSON strings
+        const license = parseArrayField(licenseRaw);
+        const categories = parseArrayField(categoriesRaw);
+        const tags = parseArrayField(tagsRaw);
+        const style = parseArrayField(styleRaw);
+        const mood = parseArrayField(moodRaw);
+        const subjectModel = parseArrayField(modelRaw); // `model` is reserved on Mongoose documents
 
         // Check for S3 keys (new method) or files (legacy method)
         const s3Keys = req.body.s3Keys;
@@ -205,8 +155,7 @@ export const createArtworkController = async (req: Request, res: Response) => {
             licenseTypes, // Denormalized for fast filtering
             style,
             mood,
-            // New fields
-            subjectModel,  // Stored as subjectModel (frontend sends as 'model')
+            subjectModel,
             fileSize: fileSize || undefined,
             toolsUsed: toolsUsed || undefined,
             realPersonTalent: realPersonTalent || undefined,
@@ -315,10 +264,6 @@ export const createArtworkController = async (req: Request, res: Response) => {
                         metadata: asset.metadata
                     }));
 
-                    // Log what we're about to save
-                    assetsToSave.forEach((asset, idx) => {
-                    });
-
                     // Use findByIdAndUpdate with $set to ensure MongoDB properly updates the nested array
                     const updatedArtwork = await Artwork.findByIdAndUpdate(
                         artwork._id,
@@ -329,20 +274,9 @@ export const createArtworkController = async (req: Request, res: Response) => {
                     if (updatedArtwork) {
                         // Update the local artwork object for the response
                         artwork.assets = assetsWithWatermarks;
-
-                        // Verify the save by checking the database
-                        const verifyArtwork = await Artwork.findById(artwork._id).lean();
-                        const verifiedCount = verifyArtwork?.assets?.filter((a: any) => a.watermarkedUrl).length || 0;
-
-                        // Log the actual saved URLs for debugging
-                        verifyArtwork?.assets?.forEach((asset: any, idx: number) => {
-                            if (asset.watermarkedUrl) {
-                            }
-                        });
                     } else {
                         console.error('Failed to update artwork with watermarked URLs');
                     }
-                } else {
                 }
             } catch (watermarkUpdateError) {
                 console.error('Non-critical error updating watermarked URLs:', watermarkUpdateError);
@@ -368,7 +302,7 @@ export const createArtworkController = async (req: Request, res: Response) => {
                 message: 'Artwork created successfully',
                 data: {
                     artwork: renameId(artwork.toJSON()),
-                    uploadedFiles: artwork.assets.map((asset, index) => ({
+                    uploadedFiles: artwork.assets.map(asset => ({
                         key: asset.key,
                         url: asset.url,
                         watermarkedKey: asset.watermarkedKey,
@@ -395,8 +329,7 @@ export const createArtworkController = async (req: Request, res: Response) => {
                 success: false,
                 message: isTimeout
                     ? 'Upload timeout - files may be too large. Please try with smaller files or fewer files.'
-                    : 'Failed to upload files to storage ----------',
-                error: uploadError instanceof Error ? uploadError.message : 'Unknown upload error',
+                    : 'Failed to upload files to storage',
                 data: null
             });
         }

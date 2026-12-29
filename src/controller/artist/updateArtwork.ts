@@ -4,7 +4,7 @@ import Artwork from '../../model/artwork.model';
 import Project from '../../model/project.model';
 import License from '../../model/license.model';
 import { renameId } from '../../service/renameId';
-import { invalidateArtworkCache } from '../common/getArtworkDetails';
+import { invalidateArtworkCache } from '../../service/artwork/artworkCache.service';
 import { uploadMultipleFilesToS3, checkAndUpdateWatermarkedImages, updateWatermarkedUrls, createAssetsFromS3Keys, invokeWatermarkLambda } from '../../service/aws/s3Service';
 import { Types } from 'mongoose';
 
@@ -329,7 +329,6 @@ export const updateArtworkController = async (req: Request, res: Response) => {
                     if (updatedCount > hadWatermarksBefore) {
                         finalAssets = assetsWithWatermarks;
                         update.assets = finalAssets;
-                    } else {
                     }
                 } catch (watermarkUpdateError) {
                     console.error('Non-critical error updating watermarked URLs:', watermarkUpdateError);
@@ -350,7 +349,7 @@ export const updateArtworkController = async (req: Request, res: Response) => {
 
         // Handle asset removal when no new files are being uploaded
         if (removedAssetIndices.length > 0 && !useFiles && !useS3Keys) {
-            let finalAssets = [...(existingArtwork.assets || [])];
+            const finalAssets = [...(existingArtwork.assets || [])];
 
             // Remove assets at specified indices (remove from end to start to maintain indices)
             for (const indexToRemove of removedAssetIndices) {

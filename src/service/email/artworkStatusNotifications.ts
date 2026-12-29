@@ -275,7 +275,6 @@ export const sendArtworkStatusChangeNotification = async (
                 htmlContent: emailContent
             });
 
-        } else {
         }
 
     } catch (error) {

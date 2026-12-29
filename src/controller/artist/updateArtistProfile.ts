@@ -16,7 +16,7 @@ export const updateArtistProfileController = async (req: Request, res: Response)
         });
     }
 
-    const { username, bio, location, socialLinks, portfolio, fullName, userId: bodyUserId, availableForAssignment: availableForAssignmentRaw, featuredImageUrl: providedFeaturedImageUrl } = req.body || {};
+    const { username, bio, location, socialLinks, fullName, userId: bodyUserId, availableForAssignment: availableForAssignmentRaw, featuredImageUrl: providedFeaturedImageUrl } = req.body || {};
     // Handle updateRoleToArtist from FormData (comes as string "true" or "false")
     const updateRoleToArtistRaw = req.body?.updateRoleToArtist;
     const updateRoleToArtist = updateRoleToArtistRaw === 'true' || updateRoleToArtistRaw === true;
@@ -157,7 +157,7 @@ export const updateArtistProfileController = async (req: Request, res: Response)
         // Handle avatar upload via S3 key (fast method - file already uploaded)
         else if (avatarS3Key) {
             try {
-                const assetInfo = await createAssetFromS3Key(avatarS3Key, userId, 'avatars');
+                const assetInfo = await createAssetFromS3Key(avatarS3Key, userId);
 
                 updateData.avtarUrl = assetInfo.url;
                 updateData.avatar = {
@@ -234,7 +234,7 @@ export const updateArtistProfileController = async (req: Request, res: Response)
         // Handle featured image/video upload via S3 key (fast method - file already uploaded)
         else if (featuredImageS3Key) {
             try {
-                const assetInfo = await createAssetFromS3Key(featuredImageS3Key, userId, 'featured-images');
+                const assetInfo = await createAssetFromS3Key(featuredImageS3Key, userId);
                 const isImage = assetInfo.mimeType.startsWith('image/');
                 const isVideo = assetInfo.mimeType.startsWith('video/');
 
