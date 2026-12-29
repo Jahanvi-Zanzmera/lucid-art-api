@@ -1,7 +1,7 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
 import { IPlatformSettings, PlatformFeeConfig, PayoutConfig, RefundConfig, TaxConfig } from '@interface/platform-settings.interface';
 
-interface IPlatformSettingsDocument extends Omit<IPlatformSettings, 'id'>, Document { }
+export interface IPlatformSettingsDocument extends Omit<IPlatformSettings, 'id'>, Document { }
 
 const PlatformFeeConfigSchema = new Schema<PlatformFeeConfig>({
     percentage: { type: Number, required: true, min: 0, max: 100, default: 0 }, // No fee by default until configured

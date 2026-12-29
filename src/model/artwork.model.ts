@@ -2,7 +2,7 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
 import { IArtwork, ArtworkStatus, LicenseOptions, AssetTechnicalMetadata } from '@interface/artwork.interface';
 
-interface IArtworkDocument extends Omit<IArtwork, 'id'>, Document { }
+export interface IArtworkDocument extends Omit<IArtwork, 'id'>, Document { }
 
 const LicenseOptionsSchema = new Schema<LicenseOptions>({
     type: { type: String, required: true },

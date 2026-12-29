@@ -1,7 +1,7 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
 import { ILicenseAssignment } from '../interface/license-assignment.interface';
 
-interface ILicenseAssignmentDocument extends Omit<ILicenseAssignment, 'id'>, Document { }
+export interface ILicenseAssignmentDocument extends Omit<ILicenseAssignment, 'id'>, Document { }
 
 const LicenseAssignmentSchema = new Schema<ILicenseAssignmentDocument>({
     licenseId: { type: Schema.Types.ObjectId, ref: 'License', required: true },

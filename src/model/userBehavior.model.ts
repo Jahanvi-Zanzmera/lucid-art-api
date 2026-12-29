@@ -77,7 +77,7 @@ interface IUserBehavior {
   };
 }
 
-interface IUserBehaviorDocument extends IUserBehavior, Document {}
+export interface IUserBehaviorDocument extends IUserBehavior, Document {}
 
 const UserBehaviorSchema = new Schema<IUserBehaviorDocument>({
   userId: { type: String, required: true },
