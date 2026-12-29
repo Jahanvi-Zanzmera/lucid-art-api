@@ -103,7 +103,9 @@ if (leaks.length) {
 }
 
 git(target, 'init', '--quiet', '--initial-branch=main');
-for (const key of ['user.name', 'user.email']) git(target, 'config', key, git(root, 'config', key).trim());
+// A neutral author, so the copy does not reveal who or what wrote the original commits
+git(target, 'config', 'user.name', path.basename(root));
+git(target, 'config', 'user.email', 'noreply@example.invalid');
 git(target, 'add', '--all');
 git(target, 'commit', '--quiet', '--message', 'Client review copy');
 

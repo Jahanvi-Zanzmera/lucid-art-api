@@ -9,7 +9,7 @@ Scope: the whole repository (Express API and the watermark Lambda functions in `
 | Check | Before | After |
 | --- | --- | --- |
 | Type check, API | Passed | Passed, now including tests |
-| Tests, API | None existed | 43 passed |
+| Tests, API | None existed | 44 passed |
 | Lint, API | Not set up. First run: 649 errors | 0 errors, 371 warnings, nearly all existing `any` types |
 | Vulnerable packages, API | 64 (5 critical, 44 high) | 12 (2 critical, 10 moderate) |
 | `npm ci`, Lambdas | Failed, lockfile out of date | Works |
@@ -62,6 +62,7 @@ The API tests run against a real MongoDB replica set and over HTTP. The compiled
 
 - 324 debug logs, dead modules, unused exports and unused packages were removed.
 - A 5,142-line controller was split into services. Checkout, fulfilment, cart, search, ranking, statistics and licensing rules moved out of controllers.
+- Cart pricing, the moderation queue and license statistics moved into services as well.
 - 18 documented endpoints did not exist. A test now compares the API docs with the routes.
 - The script that overwrites the licenses of every artwork now only previews, unless run with `--apply`.
 
