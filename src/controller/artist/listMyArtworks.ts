@@ -70,18 +70,12 @@ export const listMyArtworksController = async (req: Request, res: Response) => {
         const total = await Artwork.countDocuments(filter);
 
         // Build query with pagination
-        let query = Artwork.find(filter).sort(sortCriteria);
-
-        // Populate artist information
-        query = query.populate('artistId', 'id username email bio avtarUrl location status isVerified createdAt');
-
-        // Populate license information
-        query = query.populate('license', 'id licenseType name currency price isPerpetual durationYears maxCopies usageRights restrictions licenseConfig');
-
-        // Add text score projection if searching with relevance sort
-        if (q && sortBy === 'relevance') {
-            query = query.select({ score: { $meta: 'textScore' } });
-        }
+        const projection: Record<string, object> = q && sortBy === 'relevance' ? { score: { $meta: 'textScore' } } : {};
+        const query = Artwork.find(filter)
+            .select(projection)
+            .sort(sortCriteria)
+            .populate('artistId', 'id username email bio avtarUrl location status isVerified createdAt')
+            .populate('license', 'id licenseType name currency price isPerpetual durationYears maxCopies usageRights restrictions licenseConfig');
 
         // Apply pagination if not fetching all
         let paginatedArtworks: any[];

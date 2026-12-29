@@ -35,15 +35,10 @@ export const listUsersController = async (req: Request, res: Response) => {
         if (typeof isVerified !== 'undefined') filter.isVerified = isVerified === 'true';
         if (typeof isDeleted !== 'undefined') filter.isDeleted = isDeleted === 'true';
 
-        let query = User.find(filter).select('-secretId');
-
-        if (q && q.trim()) {
-            query = User.find({ ...filter, $text: { $search: q.trim() } }).select('-secretId');
-        }
-
         const sort: Record<string, 1 | -1> = { [sortBy]: sortOrder === 'asc' ? 1 : -1 };
 
         const baseFilter = q && q.trim() ? { ...filter, $text: { $search: q.trim() } } : filter;
+        const query = User.find(baseFilter).select('-secretId');
 
         // For stats, exclude status filter to get overall counts (but keep all other filters)
         const statsFilter: any = { ...filter };

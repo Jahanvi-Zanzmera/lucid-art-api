@@ -15,7 +15,7 @@
 import { S3Client, CreateMultipartUploadCommand, CompleteMultipartUploadCommand, AbortMultipartUploadCommand, CompletedPart } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { UploadPartCommand } from '@aws-sdk/client-s3';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 import path from 'path';
 
 // Environment variable helpers
@@ -131,7 +131,7 @@ export async function initializeMultipartUpload(options: {
 
     // Generate unique key
     const fileExtension = path.extname(filename);
-    const uniqueId = uuidv4();
+    const uniqueId = randomUUID();
     const key = `${folder}/${uniqueId}${fileExtension}`;
 
     // Prepare metadata (must be ASCII-safe)

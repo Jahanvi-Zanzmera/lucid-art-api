@@ -1,5 +1,5 @@
 import AWS from 'aws-sdk';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 import path from 'path';
 import type { Express } from 'express';
 import {
@@ -730,7 +730,7 @@ export async function uploadFileToS3(params: UploadFileParams): Promise<UploadRe
 
     // Generate unique key for the file with simplified path structure
     const fileExtension = path.extname(file.originalname);
-    const uniqueId = uuidv4();
+    const uniqueId = randomUUID();
     // Simplified path structure - just use the folder and a unique ID
     const key = `${folder}/${uniqueId}${fileExtension}`;
 

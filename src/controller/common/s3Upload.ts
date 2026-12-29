@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 import path from 'path';
 import {
     initializeMultipartUpload,
@@ -47,7 +47,7 @@ export const generatePresignedUploadUrlController = async (req: Request, res: Re
 
         // Generate unique key
         const fileExtension = path.extname(filename);
-        const uniqueId = uuidv4();
+        const uniqueId = randomUUID();
         const key = `${uniqueId}${fileExtension}`;
 
         // Determine folder

@@ -187,18 +187,11 @@ export const listPublicArtistsController = async (req: Request, res: Response) =
             }
 
             // Build query with popularity filter
-            let query = User.find({
+            const query = User.find({
                 ...filter,
                 _id: { $in: popularArtistIds },
+                ...(q && q.trim() ? { $text: { $search: q.trim() } } : {}),
             }).select(selectFields);
-
-            if (q && q.trim()) {
-                query = User.find({
-                    ...filter,
-                    _id: { $in: popularArtistIds },
-                    $text: { $search: q.trim() },
-                }).select(selectFields);
-            }
 
             // Sort by popularity order (maintain the order from artistScores)
             const [itemsRaw, total] = await Promise.all([
@@ -271,17 +264,12 @@ export const listPublicArtistsController = async (req: Request, res: Response) =
         }
 
         // Normal query without popularity filter
-        let query = User.find(filter).select(selectFields);
-
-        if (q && q.trim()) {
-            query = User.find({ ...filter, $text: { $search: q.trim() } }).select(selectFields);
-        }
-
         // Normalize sortOrder to lowercase for comparison
         const normalizedSortOrder = (sortOrder || 'desc').toLowerCase();
         const sort: Record<string, 1 | -1> = { [sortBy]: normalizedSortOrder === 'asc' ? 1 : -1 };
 
         const baseFilter = q && q.trim() ? { ...filter, $text: { $search: q.trim() } } : filter;
+        const query = User.find(baseFilter).select(selectFields);
 
         // Build query with sorting
         let finalQuery = query.sort(sort);

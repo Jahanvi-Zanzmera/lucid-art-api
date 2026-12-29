@@ -9,7 +9,7 @@ import { RunnableSequence } from '@langchain/core/runnables';
 import { QdrantVectorStore } from '@langchain/qdrant';
 import { HumanMessage, AIMessage, BaseMessage } from '@langchain/core/messages';
 import mongoose from 'mongoose';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 
 
 
@@ -391,7 +391,7 @@ export const qdrantService = {
       await qdrantClient!.upsert(targetCollection, {
         wait: true,
         points: [{
-          id: uuidv4(),
+          id: randomUUID(),
           vector,
           payload: {
             content: chunk.pageContent,
@@ -1157,7 +1157,7 @@ Provide your brief, helpful response:`);
         await qdrantClient.upsert(CATEGORY_COLLECTION, {
           wait: true,
           points: [{
-            id: uuidv4(),
+            id: randomUUID(),
             vector,
             payload: {
               categoryId: category.id,

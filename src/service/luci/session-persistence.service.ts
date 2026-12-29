@@ -1,4 +1,4 @@
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 import LuciSessionModel, { ILuciSession } from '../../model/luciSession.model';
 import { luciMessageService } from './message.service';
 

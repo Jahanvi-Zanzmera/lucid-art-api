@@ -163,14 +163,12 @@ export const listAllArtworksController = async (req: Request, res: Response) => 
         const licenseFields = 'name licenseType currency price isPerpetual durationYears maxCopies usageRights restrictions status';
 
         // Build query with proper text score projection if needed
-        let query = Artwork.find(filter)
+        // Text score is projected only when sorting a search by relevance
+        const projection: Record<string, object> = q && sortBy === 'relevance' ? { score: { $meta: 'textScore' } } : {};
+        const query = Artwork.find(filter)
+            .select(projection)
             .populate('artistId', 'id username email bio avtarUrl location status isVerified createdAt')
             .populate('license', licenseFields);
-
-        // Add text score projection if searching
-        if (q && sortBy === 'relevance') {
-            query = query.select({ score: { $meta: 'textScore' } });
-        }
 
         // Filter out artworks with no assets
         filter.assets = { $exists: true, $ne: [] };

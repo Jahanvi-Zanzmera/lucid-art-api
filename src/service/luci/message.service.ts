@@ -1,4 +1,4 @@
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 import LuciMessageModel, { ILuciMessage } from '../../model/luciMessage.model';
 
 /**
@@ -116,12 +116,12 @@ class LuciMessageService {
             }
 
             // Create new thread
-            const newThreadId = `thread_${userId}_${uuidv4()}`;
+            const newThreadId = `thread_${userId}_${randomUUID()}`;
             console.log(`[LuciMessageService] Created new thread: ${newThreadId}`);
             return newThreadId;
         } catch (error) {
             console.error('[LuciMessageService] Error getting/creating thread:', error);
-            return `thread_${userId}_${uuidv4()}`;
+            return `thread_${userId}_${randomUUID()}`;
         }
     }
 

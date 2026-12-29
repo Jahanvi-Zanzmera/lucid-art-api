@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { QdrantClient } from '@qdrant/js-client-rest';
 import AdvancedEmbeddingEngine from './advanced-embedding.engine';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 
 // ============================================================================
 // REAL-TIME AUTO-SYNC ENGINE - MongoDB Change Streams → Qdrant
@@ -227,7 +227,7 @@ export const AutoSyncEngine = {
 
       // Upsert new vectors
       const points = processedDocs.map(doc => ({
-        id: uuidv4(),
+        id: randomUUID(),
         vector: doc.embedding!,
         payload: {
           content: doc.content,
@@ -270,7 +270,7 @@ export const AutoSyncEngine = {
       await qdrantClient.upsert(CATEGORY_COLLECTION, {
         wait: true,
         points: [{
-          id: uuidv4(),
+          id: randomUUID(),
           vector: embedding,
           payload: {
             categoryId: category.id,
