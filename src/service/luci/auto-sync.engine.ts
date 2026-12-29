@@ -23,6 +23,7 @@ const QDRANT_API_KEY = process.env.QDRANT_API_KEY;
 const qdrantClient = new QdrantClient({
   url: QDRANT_URL,
   apiKey: QDRANT_API_KEY,
+  checkCompatibility: Boolean(QDRANT_URL),
 });
 
 interface SyncStats {
@@ -45,11 +46,11 @@ export const AutoSyncEngine = {
    * Start monitoring all collections for changes
    */
   startMonitoring() {
+    if (!QDRANT_URL || !QDRANT_API_KEY) return;
 
     INDEXED_COLLECTIONS.forEach(collectionName => {
       this.monitorCollection(collectionName);
     });
-
   },
 
   /**
@@ -69,7 +70,7 @@ export const AutoSyncEngine = {
       const changeStream = collection.watch([
         {
           $match: {
-            operationType: { $in: ['insert', 'update', 'replace'] }
+            operationType: { $in: ['insert', 'update', 'replace', 'delete'] }
           }
         }
       ], {
@@ -101,6 +102,12 @@ export const AutoSyncEngine = {
    * Handle a change event
    */
   async handleChange(collectionName: string, change: any) {
+    if (change.operationType === 'delete') {
+      const mongoId = String(change.documentKey._id);
+      await Promise.all(getVectorTargets(collectionName).map(target => this.deleteOldVectors(mongoId, target)));
+      return;
+    }
+
     const { fullDocument } = change;
 
     if (!fullDocument) {
@@ -251,17 +258,10 @@ export const AutoSyncEngine = {
   /**
    * Stop monitoring all collections
    */
-  stopMonitoring() {
-
-    this.changeStreams.forEach((stream, collectionName) => {
-      try {
-        stream.close();
-      } catch (error) {
-        console.error(`[Auto-Sync] Error stopping ${collectionName}:`, error);
-      }
-    });
-
+  async stopMonitoring(): Promise<void> {
+    const streams = [...this.changeStreams.values()];
     this.changeStreams.clear();
+    await Promise.allSettled(streams.map(stream => stream.close()));
   },
 };
 

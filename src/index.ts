@@ -1,7 +1,6 @@
 import 'dotenv/config'; // Must stay first: other modules read process.env when they load
-import mongoose from 'mongoose';
 import app from './app';
-import { connectDatabase } from './config/database';
+import { connectDatabase, disconnectDatabase } from './config/database';
 import { closeRedis, getRedisClient } from './config/redis';
 
 const PORT = process.env.PORT || 5000;
@@ -22,7 +21,7 @@ async function startServer(): Promise<void> {
 
         server.close(async () => {
             try {
-                await mongoose.connection.close();
+                await disconnectDatabase();
                 await closeRedis();
                 process.exit(0);
             } catch (error) {

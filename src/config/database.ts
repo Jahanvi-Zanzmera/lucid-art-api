@@ -21,7 +21,7 @@ mongoose.connection.on('error', error => {
 });
 
 mongoose.connection.on('disconnected', () => {
-    AutoSyncEngine.stopMonitoring();
+    void AutoSyncEngine.stopMonitoring();
 });
 
 export async function connectDatabase(): Promise<void> {
@@ -34,6 +34,11 @@ export async function connectDatabase(): Promise<void> {
         family: 4, // IPv4 only, skips a slow IPv6 attempt
         retryWrites: true,
         retryReads: true,
-        compressors: ['snappy', 'zlib'],
+        compressors: ['zlib'],
     });
+}
+
+export async function disconnectDatabase(): Promise<void> {
+    await AutoSyncEngine.stopMonitoring();
+    await mongoose.connection.close();
 }
