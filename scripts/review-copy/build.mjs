@@ -7,7 +7,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { excluded, withheld } from './config.mjs';
+import { excluded, replacements, withheld } from './config.mjs';
+import { findLeaks } from './leaks.mjs';
 import { scrub, templates } from './scrub.mjs';
 import { collectUsage, createStub, emitDeclarations } from './stubs.mjs';
 
@@ -46,7 +47,6 @@ const usage = new Map();
 for (const file of retained) {
     const buffer = readFileSync(path.join(root, file));
     const content = isBinary(buffer) ? buffer : scrub(file, buffer.toString('utf8'));
-    if (content === null) continue;
     write(file, content);
     if (file.endsWith('.ts')) collectUsage(file, content, isWithheld, exists, usage);
 }
@@ -69,7 +69,42 @@ for (let size = -1; size !== JSON.stringify([...stubs]).length;) {
 for (const [file, stub] of stubs) write(file, stub);
 
 const omitted = tracked.filter(file => isWithheld(file) && !stubs.has(file));
-for (const [file, content] of Object.entries(templates({ stubs: [...stubs.keys()].sort(), omitted }))) write(file, content);
+for (const [file, content] of Object.entries(templates({ stubs: [...stubs.keys()].sort() }))) write(file, content);
 
-console.info(`${retained.length} files copied, ${stubs.size} stubs, ${omitted.length} internal files left out`);
-console.info([...stubs.keys()].sort().map(file => `  stub ${file}`).join('\n'));
+/** Packages that only withheld code uses would hint at how it works. */
+function removeUnusedPackages(project) {
+    const manifestPath = path.join(target, project, 'package.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    const sources = execFileSync('grep', ['-rhoE', String.raw`(from|require\(|import\() ?['"][^.'"][^'"]*|^import ['"][^'"]+`, 'src', 'tests'],
+        { cwd: path.join(target, project), encoding: 'utf8' });
+    const isUsed = name => sources.split('\n').some(line => {
+        const imported = line.slice(line.search(/['"]/) + 1);
+        return imported === name || imported.startsWith(`${name}/`);
+    });
+    const removed = Object.keys(manifest.dependencies).filter(name => !isUsed(name));
+    const typesOf = name => `@types/${name.replace(/^@(.+)\//, '$1__')}`;
+    for (const name of removed) {
+        delete manifest.dependencies[name];
+        delete manifest.devDependencies[typesOf(name)];
+    }
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+    if (removed.length) {
+        execFileSync('npm', ['install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: path.dirname(manifestPath) });
+    }
+    return removed;
+}
+const removedPackages = [...removeUnusedPackages('.'), ...removeUnusedPackages('serverless')];
+
+const leaks = findLeaks({ root, target, withheldFiles: tracked.filter(isWithheld), retained, replacements });
+if (leaks.length) {
+    console.error(`Business logic found in the copy, nothing was committed:\n${leaks.join('\n')}`);
+    process.exit(1);
+}
+
+git(target, 'init', '--quiet', '--initial-branch=main');
+for (const key of ['user.name', 'user.email']) git(target, 'config', key, git(root, 'config', key).trim());
+git(target, 'add', '--all');
+git(target, 'commit', '--quiet', '--message', 'Client review copy');
+
+console.info(`${target}\n${retained.length} files copied, ${stubs.size} stubs, ${omitted.length} internal files left out`);
+console.info(`Packages removed: ${removedPackages.join(', ') || 'none'}`);

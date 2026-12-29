@@ -1,4 +1,5 @@
 import mongoose, { FilterQuery, PipelineStage } from 'mongoose';
+import { escapeRegex } from '../../utils/escapeRegex';
 import Artwork from '../../model/artwork.model';
 
 export type ArtworkFilter = FilterQuery<Record<string, unknown>>;
@@ -21,8 +22,6 @@ export function toList(value: ListParam): string[] {
     const values = Array.isArray(value) ? value : String(value).split(',');
     return values.map(item => String(item).trim()).filter(Boolean);
 }
-
-export const escapeRegex = (value: string): string => value.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
 
 /** Aggregations do not cast ids the way queries do, so ids are converted before they enter a filter. */
 export function toObjectIdIfValid(id: string): mongoose.Types.ObjectId | string {

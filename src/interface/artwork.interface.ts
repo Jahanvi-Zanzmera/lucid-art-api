@@ -78,14 +78,14 @@ export interface IArtwork {
     licenseTypes?: string[]; // Denormalized: ['personal', 'commercial', 'exclusive'] for fast filtering
     style?: string[]; // Realistic, Abstract, Minimalist, etc.
     mood?: string[]; // Happy, Sad, Energetic, etc.
-    // NEW: Model/subject type (real human, AI generated, etc.)
+    // Model/subject type (real human, AI generated, etc.)
     // Named 'subjectModel' to avoid conflict with Mongoose's 'model' property
     subjectModel?: string[]; // real-human-animal, ai-generated-human-animal, based-on-real-people, mixed
-    // NEW: Available file size/resolution
+    // Available file size/resolution
     fileSize?: string; // high-resolution-300ppi, low-resolution-72ppi
-    // NEW: Tools used to create the artwork
+    // Tools used to create the artwork
     toolsUsed?: string; // Free text: "Midjourney, Photoshop, Blender"
-    // NEW: Real person/talent info (required when subjectModel includes "mixed")
+    // Real person/talent info (required when subjectModel includes "mixed")
     realPersonTalent?: string; // Description of real person/talent used
     projectId?: Types.ObjectId; // ref → Projects (add to project)
     // Deprecated legacy fields (kept for backward compatibility)

@@ -4,7 +4,7 @@
  */
 import path from 'node:path';
 import ts from 'typescript';
-import { WITHHELD_COMMENT } from './config.mjs';
+import { opaqueReturns, WITHHELD_COMMENT } from './config.mjs';
 
 const printer = ts.createPrinter({ removeComments: true });
 
@@ -82,7 +82,7 @@ function callable(node, source, label) {
         .join(', ');
     const typeParameters = node.typeParameters?.length
         ? `<${node.typeParameters.map(parameter => print(parameter, source)).join(', ')}>` : '';
-    const returnType = print(node.type, source);
+    const returnType = opaqueReturns[label] ?? print(node.type, source);
     const statement = returnType.startsWith('Promise<') ? 'return Promise.reject(' : 'throw ';
     const end = returnType.startsWith('Promise<') ? ');' : ';';
     return {

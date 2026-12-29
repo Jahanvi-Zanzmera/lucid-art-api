@@ -110,7 +110,7 @@ ArtworkSchema.index({ status: 1, orientation: 1 });
 ArtworkSchema.index({ status: 1, createdAt: -1 }); // For public listings sorted by date
 ArtworkSchema.index({ status: 1, viewsCount: -1 }); // For similar artworks query optimization
 
-// FIXED: Separate single-field indexes instead of compound indexes on array fields
+// Separate single-field indexes instead of compound indexes on array fields
 ArtworkSchema.index({ categories: 1 });
 ArtworkSchema.index({ tags: 1 });
 ArtworkSchema.index({ style: 1 }); // For style-based similarity queries

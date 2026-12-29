@@ -4,6 +4,7 @@ import { after, before, describe, test } from 'node:test';
 import mongoose from 'mongoose';
 import ArtworkModel from '../../src/model/artwork.model';
 import LicenseAssignmentModel from '../../src/model/license-assignment.model';
+import ReportModel from '../../src/model/report.model';
 import { MongoDBQueryEngine } from '../../src/service/luci/chat/query.engine';
 import { SessionManager } from '../../src/service/luci/chat/session.manager';
 import type { IntentResult } from '../../src/service/luci/chat/types';
@@ -100,6 +101,20 @@ describe('business rules', { skip: skipWithoutDatabase }, () => {
         const result = await api.request('POST', '/api/admin/artworks/bulk-update', { token: admin.token, body });
         assert.equal(result.status, 400, JSON.stringify(result.body));
         assert.equal((await ArtworkModel.findById(artwork!._id))!.status, 'published');
+    });
+
+    test('the review queue holds drafts, flagged and reported artworks', async () => {
+        const reported = await ArtworkModel.findOne({ title: 'Loud' });
+        await createArtwork(quietArtist.id, { title: 'Flagged', status: 'flagged' });
+        await ReportModel.create({ artworkId: reported!._id, reporterId: buyer.id, artistId: popularArtist.id, reason: 'copyright', status: 'pending' });
+        const titles = async (type: string) => {
+            const { status, body } = await api.request('GET', `/api/admin/artworks/review-queue?type=${type}`, { token: admin.token });
+            assert.equal(status, 200, JSON.stringify(body));
+            return body.data.items.map((item: any) => `${item.title} ${item.pendingReportCount}`).sort();
+        };
+        assert.deepEqual(await titles('flagged'), ['Flagged 0']);
+        assert.deepEqual(await titles('reported'), ['Loud 1']);
+        assert.deepEqual(await titles('all'), ['Flagged 0', 'Loud 1']);
     });
 
     test('the assistant only lists public collections and hides unpublished work', async () => {

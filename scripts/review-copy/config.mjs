@@ -13,6 +13,7 @@ export const withheld = [
     'src/service/cart/',
     'src/service/license/',
     'src/service/luci/',
+    'src/service/moderation/',
     'src/service/order/',
     'src/service/payment/checkout.service.ts',
     'src/service/payment/fulfillment.service.ts',
@@ -32,12 +33,11 @@ export const withheld = [
 export const excluded = [
     'docs/private/',
     'scripts/',
-    'AGENTS.md',
-    'CLAUDE.md',
     'src/model/luciMessage.model.ts',
     'src/model/luciSession.model.ts',
     'src/model/userBehavior.model.ts',
     'src/scripts/updateArtworkLicenses.ts',
+    'serverless/tests/watermark.test.ts',
     'tests/businessRules.test.ts',
     'tests/pricing.test.ts',
     'tests/integration/business.test.ts',
@@ -46,3 +46,31 @@ export const excluded = [
 ];
 
 export const WITHHELD_COMMENT = 'Implementation withheld: proprietary business logic.';
+
+/** Files whose comments describe commercial terms or product rules. */
+export const withoutComments = [
+    'src/interface/artwork.interface.ts',
+    'src/interface/license-assignment.interface.ts',
+    'src/interface/license.interface.ts',
+    'src/interface/payment.interface.ts',
+    'src/interface/platform-settings.interface.ts',
+    'src/interface/questionnaire.interface.ts',
+    'src/model/artwork.model.ts',
+    'src/model/license.model.ts',
+    'src/model/platform-settings.model.ts',
+];
+
+/** Return types of stubs that would otherwise describe internal data. */
+export const opaqueReturns = {
+    'BehavioralTracker.getUserBehavior': 'Promise<unknown>',
+    'luciMessageService.getConversationHistory': 'Promise<unknown[]>',
+};
+
+/** Names of the live infrastructure, replaced everywhere. */
+export const replacements = [
+    ['buck-lucid-ai', 'example-bucket'],
+    ['147845229256', '123456789012'],
+];
+
+/** Sections of CLAUDE.md that describe withheld parts or this process. */
+export const privateSections = ['Assistant (Luci)', 'Client review copy'];

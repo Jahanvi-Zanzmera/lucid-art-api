@@ -9,13 +9,13 @@ import {
     ArtworkFilter,
     artistLookupStages,
     buildArtworkFilter,
-    escapeRegex,
     getArtworkSort,
     isRelevanceSort,
     normalizeMediaType,
     searchArtworksByMediaType,
     toObjectIdIfValid,
 } from '../../service/artwork/artworkSearch.service';
+import { escapeRegex } from '../../utils/escapeRegex';
 
 const PUBLIC_ARTIST_FIELDS = ['username', 'bio', 'avtarUrl', 'location', 'isVerified', 'createdAt'];
 const ADMIN_ARTIST_FIELDS = [...PUBLIC_ARTIST_FIELDS, 'email', 'status'];
