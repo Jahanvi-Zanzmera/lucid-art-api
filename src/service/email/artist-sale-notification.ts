@@ -1,4 +1,5 @@
 import { sendEmailViaBrevo } from './brevo';
+import { escapeHtml } from '../../utils/html';
 import UserModel from '../../model/user.model';
 import ArtworkModel from '../../model/artwork.model';
 import LicenseModel from '../../model/license.model';
@@ -37,7 +38,7 @@ export async function sendArtistSaleNotificationEmail(payment: IPayment) {
         if (payment.referenceId) {
             const license = await LicenseModel.findById(payment.referenceId).lean();
             if (license) {
-                licenseInfo = `<li><strong>License Type:</strong> ${license.name || license.licenseType || 'N/A'}</li>`;
+                licenseInfo = `<li><strong>License Type:</strong> ${escapeHtml(license.name || license.licenseType || 'N/A')}</li>`;
             }
         }
 
@@ -57,17 +58,17 @@ export async function sendArtistSaleNotificationEmail(payment: IPayment) {
                 <div style="padding: 30px; background: #fff;">
                     <h2 style="color: #FC4015; margin-top: 0;">You Made a Sale!</h2>
                     
-                    <p style="font-size: 16px;">Dear ${artist?.firstName || artist?.username},</p>
+                    <p style="font-size: 16px;">Dear ${escapeHtml(artist.firstName || artist.username)},</p>
                     
                     <p style="font-size: 16px;">
-                        Congratulations! Your artwork "<strong>${artwork.title}</strong>" has been purchased by ${buyerName}.
+                        Congratulations! Your artwork "<strong>${escapeHtml(artwork.title)}</strong>" has been purchased by ${escapeHtml(buyerName)}.
                     </p>
 
                     <div style="background: #f8f9fa; border-left: 4px solid #FC4015; padding: 20px; margin: 25px 0;">
                         <h3 style="margin-top: 0; color: #333;">Sale Details</h3>
                         <ul style="list-style: none; padding: 0; margin: 0;">
-                            <li style="padding: 8px 0;"><strong>Artwork:</strong> ${artwork.title}</li>
-                            <li style="padding: 8px 0;"><strong>Buyer:</strong> ${buyerName}</li>
+                            <li style="padding: 8px 0;"><strong>Artwork:</strong> ${escapeHtml(artwork.title)}</li>
+                            <li style="padding: 8px 0;"><strong>Buyer:</strong> ${escapeHtml(buyerName)}</li>
                             ${licenseInfo}
                             <li style="padding: 8px 0;"><strong>Sale Amount:</strong> <span style="color: #FC4015; font-size: 18px; font-weight: bold;">${formattedAmount}</span></li>
                             <li style="padding: 8px 0;"><strong>Date:</strong> ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</li>

@@ -1,4 +1,5 @@
 import { sendEmailViaBrevo } from './brevo';
+import { escapeHtml } from '../../utils/html';
 import Notification from '../../model/notification.model';
 import User from '../../model/user.model';
 import { shouldSendNotification } from '../notificationPreferences.service';
@@ -141,7 +142,7 @@ const generateEmailContent = (
                     <p>${actionLabel}</p>
                 </div>
                 <div class="content">
-                    <h2>Hello ${artistName},</h2>
+                    <h2>Hello ${escapeHtml(artistName)},</h2>
                     
                     
                     <p>${mainMessage}</p>
@@ -150,7 +151,7 @@ const generateEmailContent = (
                         <h3>📋 Status Update Details</h3>
                         <p><strong>Action:</strong> ${actionLabel}</p>
                         <p><strong>Status:</strong> ${status.charAt(0).toUpperCase() + status.slice(1)}</p>
-                        <p><strong>Artwork${isSingle ? '' : 's'}:</strong> ${artworkTitle}</p>
+                        <p><strong>Artwork${isSingle ? '' : 's'}:</strong> ${escapeHtml(artworkTitle)}</p>
                     </div>
                     
                     <p>${actionDescription}</p>
@@ -158,14 +159,14 @@ const generateEmailContent = (
                     ${reason && ['reject', 'flag', 'remove', 'archive'].includes(action.toLowerCase()) ? `
                         <div class="highlight" style="background: #fff3cd; border-left-color: #ffc107; margin: 20px 0;">
                             <h3 style="color: #856404; margin-top: 0;">📝 Admin Reason</h3>
-                            <p style="color: #856404; margin-bottom: 0; white-space: pre-wrap;">${reason}</p>
+                            <p style="color: #856404; margin-bottom: 0; white-space: pre-wrap;">${escapeHtml(reason)}</p>
                         </div>
                     ` : ''}
                     
                     <p><strong>Next Steps:</strong> ${nextSteps}</p>
                     
                     <div style="text-align: center; margin: 30px 0;">
-                        <a href="https://lucid-ai-phi.vercel.app/artist/media-library" class="btn">View My Media Library</a>
+                        <a href="${process.env.APP_URL || 'https://lucid-ai-phi.vercel.app'}/artist/media-library" class="btn">View My Media Library</a>
                        
                     </div>
                     

@@ -1,6 +1,7 @@
 
 import { generateOrderFiles } from '../order/order-files.service';
 import { sendEmailViaBrevo } from './brevo';
+import { escapeHtml } from '../../utils/html';
 import { IPayment } from '../../interface/payment.interface';
 
 export async function sendPaymentConfirmationEmail(payment: IPayment) {
@@ -19,7 +20,7 @@ export async function sendPaymentConfirmationEmail(payment: IPayment) {
             invoiceFileName: files.invoiceFileName,
             licenseFileName: files.licenseFileName,
             invoiceSize: files.invoiceBuffer.length,
-            licenseSize: (files as any).licenseBuffer?.length, // safe access if type not updated yet
+            licenseSize: files.licenseBuffer.length,
         });
 
         if (!files.buyerEmail) {
@@ -30,8 +31,8 @@ export async function sendPaymentConfirmationEmail(payment: IPayment) {
         const htmlContent = `
             <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
                 <h1 style="color: #FC4015;">Payment Confirmation</h1>
-                <p>Dear ${files.buyerName},</p>
-                <p>Thank you for your purchase of "<b>${files.artworkTitle}</b>".</p>
+                <p>Dear ${escapeHtml(files.buyerName)},</p>
+                <p>Thank you for your purchase of "<b>${escapeHtml(files.artworkTitle)}</b>".</p>
                 <p>Your payment has been successfully processed.</p>
                 <p><strong>Attached you will find:</strong></p>
                 <ul>
@@ -54,8 +55,8 @@ export async function sendPaymentConfirmationEmail(payment: IPayment) {
                 contentType: 'application/pdf'
             },
             {
-                name: (files as any).licenseFileName || 'License_Agreement.pdf',
-                content: ((files as any).licenseBuffer as Buffer).toString('base64'),
+                name: files.licenseFileName,
+                content: files.licenseBuffer.toString('base64'),
                 contentType: 'application/pdf'
             }
         ];
