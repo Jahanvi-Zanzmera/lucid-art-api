@@ -17,8 +17,9 @@ export function renameId<T extends Record<string, any>>(doc: T): T {
     if (!isPlainObject(doc)) {
         return doc;
     }
-    // Create a shallow copy to avoid mutating original
-    const copy: any = { ...doc };
+    // A shallow copy avoids mutating the original. Spreading a Mongoose document would copy its
+    // internals, including fields that its toJSON hides.
+    const copy: any = { ...(typeof doc.toJSON === 'function' ? doc.toJSON() : doc) };
     if (copy._id !== undefined) {
         copy.id = isObjectId(copy._id) ? String(copy._id) : copy._id;
         delete copy._id;

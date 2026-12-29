@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "..",
+    "baseUrl": "..",
+    "target": "ES2022",
+    "typeRoots": ["../src/types", "../node_modules/@types"]
+  },
+  "include": ["./**/*.ts", "../src/types/*.d.ts"]
+}

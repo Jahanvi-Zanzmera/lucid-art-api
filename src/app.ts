@@ -26,7 +26,7 @@ app.disable('x-powered-by');
 // One proxy (Vercel or a load balancer) sits in front, so rate limits see the real client address
 app.set('trust proxy', 1);
 
-app.use(morgan(isProduction() ? 'combined' : 'dev'));
+if (process.env.NODE_ENV !== 'test') app.use(morgan(isProduction() ? 'combined' : 'dev'));
 app.use(securityHeaders);
 app.use(corsMiddleware);
 app.use(compression());

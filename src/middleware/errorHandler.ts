@@ -48,15 +48,9 @@ export const errorHandler = (
         message = 'Internal Server Error';
     }
 
-    // Log error for debugging
-    console.error('Error:', {
-        message: error.message,
-        stack: error.stack,
-        statusCode,
-        url: req.url,
-        method: req.method,
-        timestamp: new Date().toISOString()
-    });
+    if (statusCode >= 500) {
+        console.error(`${req.method} ${req.path} failed:`, error);
+    }
 
     // Send error response
     res.status(statusCode).json({

@@ -1,6 +1,6 @@
 import cors, { CorsOptions } from 'cors';
 import { NextFunction, Request, Response } from 'express';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { isProduction } from '../config/env';
 
 const DEFAULT_ORIGINS = ['https://lucid-ai-phi.vercel.app'];
