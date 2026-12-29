@@ -8,7 +8,7 @@ export async function sendPaymentConfirmationEmail(payment: IPayment) {
     try {
 
         // We skip generating the ZIP for email purposes since we won't attach it
-        const files = await generateOrderFiles(payment, { skipZip: true });
+        const files = await generateOrderFiles(payment);
 
         if (!files.buyerEmail) {
             console.warn(`⚠️ [sendPaymentConfirmationEmail] No buyer email found for payment ${payment.id}, skipping email.`);

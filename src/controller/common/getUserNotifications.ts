@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import Notification from '../../model/notification.model';
 import { asyncHandler } from '../../middleware/errorHandler';
+import { getAllowedNotificationTypes } from '../../service/notification/notificationAccess';
 import { NotificationType } from '../../interface/notification.interface';
 import { getUserNotificationPreferences } from '../../service/notificationPreferences.service';
 import { NotificationCategory } from '../../service/notificationPreferences.service';
@@ -41,13 +42,7 @@ export const getUserNotificationsController = asyncHandler(async (req: Request, 
     const query: any = { userId };
 
     // Role-based type filtering
-    const roleAllowedTypes: Record<string, NotificationType[]> = {
-        artist: ['sale', 'payout', 'system'],
-        buyer: ['sale', 'system'],
-        admin: validTypes
-    };
-
-    const allowedTypes = roleAllowedTypes[authUser?.role] || roleAllowedTypes.buyer;
+    const allowedTypes = getAllowedNotificationTypes(authUser.role);
 
     // Ensure allowedTypes is always an array
     if (!Array.isArray(allowedTypes) || allowedTypes.length === 0) {

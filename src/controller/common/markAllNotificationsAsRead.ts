@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import Notification from '../../model/notification.model';
 import { asyncHandler } from '../../middleware/errorHandler';
+import { getAllowedNotificationTypes } from '../../service/notification/notificationAccess';
 import { NotificationType } from '../../interface/notification.interface';
 
 export const markAllNotificationsAsReadController = asyncHandler(async (req: Request, res: Response) => {
@@ -19,13 +20,7 @@ export const markAllNotificationsAsReadController = asyncHandler(async (req: Req
     const type = req.query.type as NotificationType | undefined;
 
     // Role-based type filtering
-    const roleAllowedTypes: Record<string, NotificationType[]> = {
-        artist: ['sale', 'payout', 'system'],
-        buyer: ['sale', 'system'],
-        admin: ['sale', 'payout', 'flagged', 'system']
-    };
-
-    const allowedTypes = roleAllowedTypes[authUser?.role] || roleAllowedTypes.buyer;
+    const allowedTypes = getAllowedNotificationTypes(authUser.role);
 
     // Build query for notifications to mark as read
     const updateQuery: any = {

@@ -4,6 +4,7 @@ import PaymentModel from '../../../model/payment.model';
 import LicenseAssignmentModel from '../../../model/license-assignment.model';
 import UserModel from '../../../model/user.model';
 import { generateInvoicePDF } from '../../../service/pdf/invoice-pdf.service';
+import { LOGO_URL } from '../../../config/branding';
 import { format } from 'date-fns';
 
 export const downloadInvoiceController = async (req: Request, res: Response) => {
@@ -69,9 +70,6 @@ export const downloadInvoiceController = async (req: Request, res: Response) => 
         const purchasedAsset = artwork?.assets?.[assetIndex];
         const artworkImageUrl = purchasedAsset?.url || '';
 
-        // Use logo URL from S3
-        const logoPath = 'https://buck-lucid-ai.s3.us-west-2.amazonaws.com/assets/tangerine_logo.png';
-
         // Generate invoice number (format: INV-YYYYMMDD-ORDERID)
         const invoiceDate = new Date();
         const invoiceNumber = `INV-${format(invoiceDate, 'yyyyMMdd')}-${payment._id.toString().slice(-8).toUpperCase()}`;
@@ -100,7 +98,7 @@ export const downloadInvoiceController = async (req: Request, res: Response) => 
         };
 
         // Generate invoice PDF
-        const pdfBuffer = await generateInvoicePDF(invoiceData, logoPath);
+        const pdfBuffer = await generateInvoicePDF(invoiceData, LOGO_URL);
 
         // Set response headers
         const sanitizedTitle = (artwork?.title || 'invoice').replace(/[^a-z0-9]/gi, '_').toLowerCase();

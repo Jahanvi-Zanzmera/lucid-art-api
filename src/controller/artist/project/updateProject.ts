@@ -280,8 +280,7 @@ export const updateProjectController = async (req: Request, res: Response) => {
         return res.status(200).json({ success: true, message: 'Project updated', data: renameId(doc) });
     } catch (error) {
         console.error('Update project error:', error);
-        const errorMessage = error instanceof Error ? error.message : 'INTERNAL_SERVER_ERROR';
-        return res.status(500).json({ success: false, message: errorMessage, data: [] });
+        return res.status(500).json({ success: false, message: 'INTERNAL_SERVER_ERROR', data: [] });
     }
 };
 

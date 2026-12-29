@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import Artwork from '../../model/artwork.model';
 import { asyncHandler } from '../../middleware/errorHandler';
+import { invalidateArtworkCache } from '../../service/artwork/artworkCache.service';
 import { sendBulkArtworkStatusChangeNotifications } from '../../service/email/artworkStatusNotifications';
 
 export const bulkUpdateArtworksController = asyncHandler(async (req: Request, res: Response) => {
@@ -72,6 +73,16 @@ export const bulkUpdateArtworksController = asyncHandler(async (req: Request, re
             });
         }
 
+        // Validate reason for actions that require it
+        const actionsRequiringReason = ['reject', 'flag', 'remove', 'archive'];
+        if (actionsRequiringReason.includes(finalAction.toLowerCase()) && !reason) {
+            return res.status(400).json({
+                success: false,
+                message: `Reason is required for ${finalAction} action`,
+                data: null
+            });
+        }
+
         // Validate all artwork IDs
         const validIds = artworkIds.filter((id: string) => mongoose.Types.ObjectId.isValid(id));
         if (validIds.length === 0) {
@@ -129,16 +140,7 @@ export const bulkUpdateArtworksController = asyncHandler(async (req: Request, re
             { _id: { $in: artworkObjectIds } },
             { $set: { status: targetStatus } }
         );
-
-        // Validate reason for actions that require it
-        const actionsRequiringReason = ['reject', 'flag', 'remove', 'archive'];
-        if (actionsRequiringReason.includes(finalAction.toLowerCase()) && !reason) {
-            return res.status(400).json({
-                success: false,
-                message: `Reason is required for ${finalAction} action`,
-                data: null
-            });
-        }
+        await invalidateArtworkCache(...validIds);
 
         // Send notifications and emails to artists (non-blocking)
         sendBulkArtworkStatusChangeNotifications(artistArtworksMap, finalAction, targetStatus, reason)
